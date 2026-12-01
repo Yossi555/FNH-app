@@ -8,6 +8,7 @@ import { loadNetworks } from "./rows.js";
 import { relevantNetworks } from "../shared/relevance.js";
 import { loadLinks, variableLinks, renderLinks, resolveLinks, hasMissingLink } from "./links.js";
 import { generatePost, generateField, demoFailure } from "./ai.js";
+import { getModel, modelLabel, onModelChange } from "./models.js";
 
 // האפשרויות של "הדגמת שגיאה", באב הטיפוס בלבד
 const DEMO_FAIL_OPTIONS = [["", "בלי שגיאה"], ["timeout", "המודל לא ענה בזמן"], ["unavailable", "מודל לא זמין"]];
@@ -77,6 +78,8 @@ export async function runModel(number) {
   const targets = buildTargets(post, rows, networks);
   if (!targets.length) throw new Error("אין לפוסט גרסאות שאפשר לכתוב להן מלל.");
 
+  // הבורר מושבת בזמן הריצה, ולכן זה המודל שהקריאה נשלחת איתו
+  const model = getModel().id;
   const result = await generatePost({
     post_number: number, video_name: post.video_name, prompt: post.prompt,
     yt_long_seconds: post.yt_long_seconds, targets,
@@ -90,6 +93,8 @@ export async function runModel(number) {
     row.updated_at = new Date().toISOString();
   }
   post.status = "draft";
+  // נשמר רק בהפעלה מלאה מוצלחת. "נסה שוב" על שדה לא משנה אותו (ARCHITECTURE סעיף 5)
+  post.ai_model = model;
   saveDb();
 }
 
@@ -172,6 +177,12 @@ let activeTab = null;
 // כשל של המודל נשאר מוצג עד הפעלה מוצלחת, או עד מעבר לפוסט אחר
 let aiError = null;
 
+// השורה "יופעל עם..." מתעדכנת מיד כשבוחרים מודל אחר בבורר
+onModelChange((m) => {
+  const name = document.querySelector("#run-with .model-name");
+  if (name) name.textContent = m.label;
+});
+
 function navArrows(siblings, index) {
   const prev = siblings[index - 1];
   const next = siblings[index + 1];
@@ -219,9 +230,13 @@ function detailsCard(post, isOwner, links, canRun) {
                <option value="${v}" ${demoFailure.get() === v ? "selected" : ""}>${t}</option>`).join("")}
            </select>
          </label>
-         <button class="btn btn-ai" type="button" id="run-ai" ${canRun && post.prompt.trim() ? "" : "disabled"}>
-           ${icon("sparkle")} הפעלת המודל
-         </button>
+         <div class="run-wrap">
+           <button class="btn btn-ai" type="button" id="run-ai" aria-describedby="run-with"
+                   ${canRun && post.prompt.trim() ? "" : "disabled"}>
+             ${icon("sparkle")} הפעלת המודל
+           </button>
+           <p class="small model-line" id="run-with">יופעל עם <bdi class="model-name" dir="ltr">${esc(getModel().label)}</bdi></p>
+         </div>
        </div>`;
 
   return `
@@ -404,6 +419,7 @@ export async function postScreen(number, user) {
     <div class="flash-area">${renderFlash()}</div>
     <div class="status-row">
       ${badge(postStatus(post))}
+      ${post.ai_model ? `<span class="small model-line">נכתב עם <bdi dir="ltr">${esc(modelLabel(post.ai_model))}</bdi></span>` : ""}
       <span class="small muted-text"><bdi dir="ltr">${esc(post.video_name)}</bdi> · מחזור <span dir="ltr">${esc(post.cycle)}</span></span>
     </div>
     ${detailsCard(post, isOwner, links, rows.length > 0)}

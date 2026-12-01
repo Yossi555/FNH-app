@@ -411,6 +411,9 @@ img { max-width: 100%; display: block; }
 .proto-toggle { font-size: 14px; font-weight: 600; color: var(--primary-dark); border: 1px dashed var(--muted); border-radius: var(--r-ctl); padding: 6px 10px; }
 .proto-select { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .proto-select .select { width: auto; min-height: 40px; padding-block: 6px; font-size: 14px; }
+/* השורות "יופעל עם..." ו"נכתב עם..." (פיצ'ר 30). Small ב-#5A3E30 */
+.run-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.model-line { margin: 0; color: var(--text-head); text-align: center; }
 .ai-error { flex-wrap: wrap; }
 .ai-error-text { flex: 1; min-width: 180px; }
 .approved-note { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--finished); font-weight: 700; }
@@ -747,6 +750,7 @@ body[data-bg] .topbar .link-btn { color: var(--text); }
   .post-cards { display: grid; }
   .bottom-actions .btn { width: 100%; }
   .form-actions .btn { width: 100%; }
+  .run-wrap { width: 100%; }
   .retry-row { flex-direction: column; }
   .titlebar:has(.post-nav) { display: flex; justify-content: center; }
   .pill { padding-inline: 16px; }
