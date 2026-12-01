@@ -309,7 +309,7 @@
 - **הנחה:** בקשה בלי הכותרת `Origin`, למשל מ-`curl`, נחשבת "מקור שונה" ומקבלת `403`. גם כשהמשתנה `ALLOWED_ORIGIN` חסר ב-Netlify, כל בקשה נדחית.
 - **הנחה:** שגיאה לא צפויה בקוד של הפונקציה עצמה מחזירה `500` עם הקוד `server_error`. הקוד הזה לא מופיע בטבלה שב-ARCHITECTURE סעיף 4, כי שם כל הקודים הם של קלט או של הספק.
 - **הנחה:** כשהמפתח של הספק חסר במשתני הסביבה, חוזר `ai_unavailable`, כמו במפתח לא תקין.
-- **Gemini, לפי התיעוד מ-1.12.2026:** הפנייה היא ל-`v1beta/interactions` עם הכותרת `Api-Revision: 2026-05-20`. הסכמה ב-`response_format`, וההגבלות ב-`generation_config` ‏(`max_output_tokens` ו-`thinking_level: "minimal"`). הטקסט חוזר ב-`steps`, בשלב מסוג `model_output`. השם `gemini-3.8-flash` מופיע ברשימת המודלים בתיעוד.
+- **Gemini, לפי התיעוד מ-1.12.2026:** הפנייה היא ל-`v1beta/interactions` עם הכותרת `Api-Revision: 2026-05-20`. הסכמה ב-`response_format`, וההגבלות ב-`generation_config` ‏(`max_output_tokens` ו-`thinking_level: "low"`). ב-`gemini-3.8-flash` הרמה `minimal` לא נתמכת, ו-Google מחזירים עליה `400`. לכן `low` היא הרמה הנמוכה ביותר שאפשר. הטקסט חוזר ב-`steps`, בשלב מסוג `model_output`. השם `gemini-3.8-flash` מופיע ברשימת המודלים בתיעוד.
 - **Claude, לפי התיעוד מ-1.12.2026:** הפנייה היא ל-`v1/messages` עם `anthropic-version: 2026-10-21`. הסכמה ב-`output_config.format`. **הנחה:** `effort` הוא `low` בבדיקת ה-`ping`. ב-Milestone 4 נבדוק מה מתאים לכתיבת פוסט.
 - **הנחה:** לא הוגדר מעבר אוטומטי למודל גיבוי כש-Claude מסרב (`fallbacks`), כי ARCHITECTURE סעיף 4 קובע שאין מעבר אוטומטי למודל אחר. סירוב מחזיר `ai_error`.
 - **לידיעה:** בגלל `ignore` ב-`netlify.toml`, שינוי שנוגע רק ב-`netlify.toml` או ב-`package.json` לא מפעיל בנייה ב-Netlify. ככה זה מוגדר ב-ARCHITECTURE סעיף 7, ולא שיניתי את זה.
