@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>בדיקת חיבורים - FNH Pipeline</title>
+  <!-- דף הבדיקה של Milestone 1 ("השלד רץ"): בודק שהדף, Netlify ו-Supabase מחוברים.
+       דף נפרד מהאפליקציה (index.html), כדי לא לגעת בה. הנחה שאישר יוסי, רשומה ב-SPEC-UPDATES -->
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .check-page { max-width: 760px; margin-inline: auto; padding: var(--s4) var(--s2) var(--s5); }
+    .check-page h1 { font-size: 40px; margin-block-end: var(--s1); }
+    .check-intro { margin-block-end: var(--s4); }
+    .check-page .card { margin-block-end: var(--s3); padding: var(--s3); }
+    .check-page h2 { font-size: 26px; margin-block-end: var(--s1); }
+    .check-desc { margin-block-end: var(--s2); }
+    .check-row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: end; }
+    .check-row .field { flex: 1 1 220px; margin-block-end: 0; }
+    .check-status { margin-block-start: var(--s2); font-weight: 700; }
+    .check-status:empty { display: none; }
+    .check-status.ok { color: var(--finished); }
+    .check-status.bad { color: var(--alert); }
+    .check-out {
+      margin: var(--s2) 0 0; padding: var(--s2);
+      background: var(--bg); border: 1px solid var(--muted); border-radius: var(--r-ctl);
+      font: 400 14px/1.5 ui-monospace, Menlo, Consolas, monospace;
+      white-space: pre-wrap; overflow-wrap: anywhere; text-align: start;
+    }
+    .check-out:empty { display: none; }
+    .check-page .btn:focus-visible, .check-page .select:focus-visible { outline: 3px solid var(--text-head); outline-offset: 2px; }
+    @media (max-width: 480px) {
+      .check-page h1 { font-size: 32px; }
+      .check-page .card { padding: var(--s2); }
+      .check-row .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="check-page">
+    <h1>בדיקת חיבורים</h1>
+    <p class="check-intro">הדף הזה בודק ששלוש השכבות של המערכת מחוברות: הדף ב-GitHub Pages, הפונקציה ב-Netlify והנתונים ב-Supabase.</p>
+
+    <!-- 1. models.mjs נטען בדפדפן -->
+    <section class="card" aria-labelledby="h-models">
+      <h2 id="h-models">1. רשימת המודלים</h2>
+      <p class="check-desc">טוען את הקובץ <span dir="ltr">models.mjs</span> מתוך תיקיית הפונקציה, כמו שהאפליקציה תטען אותו.</p>
+      <button type="button" class="btn btn-primary" id="btn-models">טעינת הרשימה</button>
+      <p class="check-status" id="st-models" role="status"></p>
+      <pre class="check-out" id="out-models" dir="ltr"></pre>
+    </section>
+
+    <!-- 2. קריאה לפונקציה -->
+    <section class="card" aria-labelledby="h-fn">
+      <h2 id="h-fn">2. קריאה למודל דרך הפונקציה</h2>
+      <p class="check-desc">שולח לפונקציה בקשת בדיקה קצרה. הפונקציה פונה למודל שנבחר ומחזירה JSON.</p>
+      <div class="check-row">
+        <div class="field">
+          <label for="sel-model">מודל</label>
+          <select class="select" id="sel-model" disabled>
+            <option>טוען...</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-fn" disabled>קריאה לפונקציה</button>
+      </div>
+      <p class="check-status" id="st-fn" role="status"></p>
+      <pre class="check-out" id="out-fn" dir="ltr"></pre>
+    </section>
+
+    <!-- 3. הטבלאות בלי משתמש מחובר -->
+    <section class="card" aria-labelledby="h-db">
+      <h2 id="h-db">3. הטבלאות בלי משתמש מחובר</h2>
+      <p class="check-desc">קורא את הטבלאות <span dir="ltr">posts</span> ו-<span dir="ltr">texts</span> עם המפתח הציבורי בלבד. התוצאה הנכונה: לא חוזרים נתונים.</p>
+      <button type="button" class="btn btn-primary" id="btn-db">קריאה לטבלאות</button>
+      <p class="check-status" id="st-db" role="status"></p>
+      <pre class="check-out" id="out-db" dir="ltr"></pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import { FUNCTION_URL } from "./js/config.js";
+
+    const $ = (id) => document.getElementById(id);
+    const show = (name, ok, text, data) => {
+      $("st-" + name).textContent = text;
+      $("st-" + name).className = "check-status " + (ok ? "ok" : "bad");
+      $("out-" + name).textContent = data === undefined ? "" : JSON.stringify(data, null, 2);
+    };
+
+    // ===== 1. רשימת המודלים =====
+    async function loadModels() {
+      $("btn-models").disabled = true;
+      try {
+        const { MODELS, DEFAULT_MODEL } = await import("./netlify/functions/lib/models.mjs");
+        show("models", true, `✓ הקובץ נטען. ${MODELS.length} מודלים ברשימה, וברירת המחדל היא ${DEFAULT_MODEL}.`,
+          MODELS.map(({ id, provider, label }) => ({ id, provider, label })));
+        const sel = $("sel-model");
+        sel.replaceChildren(...MODELS.map((m) => new Option(m.label, m.id)));
+        sel.disabled = false;
+        $("btn-fn").disabled = false;
+      } catch (err) {
+        show("models", false, "✗ הקובץ לא נטען.", { error: String(err) });
+      } finally {
+        $("btn-models").disabled = false;
+      }
+    }
+
+    // ===== 2. קריאה לפונקציה =====
+    async function callFunction() {
+      const btn = $("btn-fn");
+      btn.disabled = true;
+      $("sel-model").disabled = true;
+      show("fn", true, "שולח... זה יכול לקחת כמה שניות.");
+      try {
+        const res = await fetch(FUNCTION_URL, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ mode: "ping", model: $("sel-model").value }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          show("fn", true, `✓ המודל ענה (HTTP ${res.status}).`, data);
+        } else {
+          show("fn", false, `✗ ${data.error?.message || "שגיאה"} (HTTP ${res.status}, ${data.error?.code || ""})`, data);
+        }
+      } catch (err) {
+        show("fn", false, "✗ הפונקציה לא ענתה, או שהתשובה לא הייתה JSON.", { error: String(err) });
+      } finally {
+        btn.disabled = false;
+        $("sel-model").disabled = false;
+      }
+    }
+
+    // ===== 3. הטבלאות בלי משתמש מחובר =====
+    async function readTables() {
+      const btn = $("btn-db");
+      btn.disabled = true;
+      show("db", true, "קורא...");
+      try {
+        const { supabase } = await import("./js/supabase.js");
+        const out = {};
+        let leaked = false;
+        for (const table of ["posts", "texts"]) {
+          const { data, error } = await supabase.from(table).select("*");
+          if (error) {
+            out[table] = { rows: 0, error: error.message, code: error.code };
+          } else {
+            out[table] = { rows: data.length };
+            if (data.length > 0) leaked = true;
+          }
+        }
+        show("db", !leaked,
+          leaked ? "✗ חזרו נתונים בלי משתמש מחובר. ההרשאות לא תקינות." : "✓ לא חזרו נתונים. מי שלא מחובר לא רואה כלום.",
+          out);
+      } catch (err) {
+        show("db", false, "✗ החיבור ל-Supabase נכשל.", { error: String(err) });
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    $("btn-models").addEventListener("click", loadModels);
+    $("btn-fn").addEventListener("click", callFunction);
+    $("btn-db").addEventListener("click", readTables);
+    loadModels();
+  </script>
+</body>
+</html>

@@ -1,11 +1,16 @@
-// הגדרות האפליקציה. בגרסה האמיתית ימולאו כאן הכתובת והמפתח הציבורי של Supabase,
-// וכתובת הפונקציה ב-Netlify. באב הטיפוס הם ריקים, ו-USE_MOCK מפעיל את הנתונים המדומים.
+// הגדרות האפליקציה (ARCHITECTURE סעיפים 6 ו-7).
+// USE_MOCK נשאר true עד Milestone 2: האפליקציה עדיין עובדת עם הנתונים המדומים,
+// והחיבור האמיתי נבדק בינתיים רק מדף הבדיקה, check.html.
 
 export const USE_MOCK = true;
 
-export const SUPABASE_URL = "";
-export const SUPABASE_ANON_KEY = "";
-export const FUNCTION_URL = "";
+// הכתובת והמפתח הציבורי של Supabase. המפתח נועד לדפדפן, והנתונים מוגנים ב-RLS.
+// זה לא מפתח סודי. המפתח הסודי (secret / service_role) לא בשימוש בכלל.
+export const SUPABASE_URL = "https://isqbmpibbhrbvrawwnfb.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_5ReylG3zISE0VOCV9avYsw_VjbBnOn3";
+
+// הפונקציה ב-Netlify. מפתחות ה-AI נמצאים רק שם, במשתני הסביבה.
+export const FUNCTION_URL = "https://fnh-app.netlify.app/api/generate";
 
 // המספר הבא אחרי הפוסט האחרון שקיים ביום המעבר. משמש רק כשהטבלה ריקה.
 // הנחה: 0057, כמו הפוסט הראשון בנתוני הדוגמה. יוסי יעדכן לפני המעבר.
