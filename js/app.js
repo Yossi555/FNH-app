@@ -14,7 +14,7 @@ import { dashboardScreen } from "./dashboard.js";
 import { tasksScreen } from "./tasks.js";
 import { cycleScreen } from "./posts.js";
 import { postScreen } from "./texts.js";
-import { modelPicker, bindModelPickers } from "./models.js";
+import { modelPicker, bindModelPickers, loadModelChoice, forgetModelChoice } from "./models.js";
 
 const app = document.getElementById("app");
 
@@ -48,6 +48,7 @@ async function route() {
   // רשימת המחזור זוכרת מאיזה מסך הגיעו, בשביל חץ החזרה
   const isList = name === "dashboard" || name === "tasks";
   if (isList) setListOrigin(`#/${name}`);
+  await loadModelChoice(user);
   const view = await screen(param, user);
   // תמונת הרקע: רק בלוח הבקרה וב"המשימות שלי". לא ברשימת המחזור ולא במסך הפוסט
   setBackground(isList ? "page" : null);
@@ -208,6 +209,7 @@ function bindShell() {
   $$('[data-action="logout"]').forEach((b) =>
     b.addEventListener("click", async () => {
       await logout();
+      forgetModelChoice();
       go("#/login");
     }),
   );

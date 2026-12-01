@@ -674,6 +674,15 @@ body[data-bg] .topbar .link-btn { color: var(--text); }
 .model-list [role=option]:focus-visible { outline-offset: -3px; }
 .model-check { display: inline-flex; width: 20px; height: 20px; }
 .model-check .icon { width: 20px; height: 20px; }
+/* הודעה קצרה על הבחירה, בתחתית המסך */
+.model-toast {
+  position: fixed; z-index: 60; inset-block-end: var(--s3); inset-inline: 0; margin-inline: auto;
+  width: max-content; max-width: calc(100% - 2 * var(--s2));
+  background: var(--text); color: var(--bg); border-radius: 12px; box-shadow: var(--shadow-elev);
+  padding: 12px 18px; font: 600 15px var(--font-ui); text-align: center;
+}
+.model-toast:empty { display: none; }
+.model-toast .nowrap { white-space: nowrap; }
 /* בטלפון הרשימה ברוחב הפס, עם שוליים קטנים */
 .model-list.is-bar { inset-inline: var(--s1); }
 
