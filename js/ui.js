@@ -30,6 +30,8 @@ const PATHS = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   retry: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
+  // חץ למטה, לרשימה נפתחת. לא תלוי בכיוון
+  chevron: '<path d="M6 9l6 6 6-6"/>',
   dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6"/><path d="M14 11v6"/>',
   // שני חצים הפוכים, כדי שהאייקון לא יהיה תלוי בכיוון הכתיבה

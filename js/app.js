@@ -14,6 +14,7 @@ import { dashboardScreen } from "./dashboard.js";
 import { tasksScreen } from "./tasks.js";
 import { cycleScreen } from "./posts.js";
 import { postScreen } from "./texts.js";
+import { modelPicker, bindModelPickers } from "./models.js";
 
 const app = document.getElementById("app");
 
@@ -143,8 +144,10 @@ function navLinks() {
     `<a href="#/${name}" ${current === name ? 'aria-current="page"' : ""}>${icon(ic)} ${label}</a>`).join("");
 }
 
-function renderShell(user, { title, back, body, onMount }) {
+function renderShell(user, { title, back, body, onMount, modelBar }) {
   document.title = `${title} · FNH Pipeline`;
+  // בורר המודל: לשרית בלבד. ליוסי הוא לא מוצג (ARCHITECTURE סעיף 3)
+  const pickModel = user.role === "user";
   const backBtn = (cls) =>
     back ? `<a class="${cls}" href="${back}" aria-label="חזרה">${icon("back")}</a>` : `<span class="${cls} is-empty"></span>`;
 
@@ -164,6 +167,7 @@ function renderShell(user, { title, back, body, onMount }) {
         <header class="topbar">
           ${backBtn("back-btn")}
           <div class="who">
+            ${pickModel ? modelPicker("pill") : ""}
             ${avatar(user.role, 32)}
             <span class="who-name">${esc(user.name)}</span>
             <button class="link-btn small" data-action="logout">יציאה</button>
@@ -185,11 +189,14 @@ function renderShell(user, { title, back, body, onMount }) {
           </div>
         </header>
 
+        ${pickModel && modelBar ? modelPicker("bar") : ""}
+
         <main class="content" id="main" tabindex="-1">${body}</main>
       </div>
     </div>`;
 
   bindShell();
+  bindModelPickers();
   onMount?.();
   // מסך חדש מתחיל מלמעלה
   window.scrollTo(0, 0);

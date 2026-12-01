@@ -8,6 +8,9 @@ import { loadNetworks } from "./rows.js";
 import { relevantNetworks } from "../shared/relevance.js";
 import { loadLinks, variableLinks, renderLinks, resolveLinks, hasMissingLink } from "./links.js";
 import { generatePost, generateField, demoFailure } from "./ai.js";
+
+// האפשרויות של "הדגמת שגיאה", באב הטיפוס בלבד
+const DEMO_FAIL_OPTIONS = [["", "בלי שגיאה"], ["timeout", "המודל לא ענה בזמן"], ["unavailable", "מודל לא זמין"]];
 import { esc, icon, badge, openModal, copyButton, handleCopy, rerender, listOrigin, setFlash, renderFlash, $, $$ } from "./ui.js";
 
 // ===== נתונים =====
@@ -209,9 +212,12 @@ function detailsCard(post, isOwner, links, canRun) {
   const actions = isOwner
     ? `<div class="form-actions"><button class="btn btn-primary" type="submit">שמירה</button></div>`
     : `<div class="form-actions ai-actions">
-         <label class="check proto-toggle">
-           <input type="checkbox" id="demo-fail" ${demoFailure.get() ? "checked" : ""}>
+         <label class="proto-toggle proto-select">
            <span>אב טיפוס: הדגמת שגיאה</span>
+           <select class="select" id="demo-fail">
+             ${DEMO_FAIL_OPTIONS.map(([v, t]) => `
+               <option value="${v}" ${demoFailure.get() === v ? "selected" : ""}>${t}</option>`).join("")}
+           </select>
          </label>
          <button class="btn btn-ai" type="button" id="run-ai" ${canRun && post.prompt.trim() ? "" : "disabled"}>
            ${icon("sparkle")} הפעלת המודל
@@ -493,7 +499,7 @@ export async function postScreen(number, user) {
       say(post.landing_page ? "דף הנחיתה נשמר." : "דף הנחיתה הוסר.");
     });
 
-    $("#demo-fail").addEventListener("change", (e) => demoFailure.set(e.target.checked));
+    $("#demo-fail").addEventListener("change", (e) => demoFailure.set(e.target.value));
 
     async function start() {
       await savePrompt();
@@ -605,5 +611,6 @@ export async function postScreen(number, user) {
     else bindEditor();
   }
 
-  return { title: `פוסט ${number}`, back: `#/cycle/${post.cycle}`, body, onMount };
+  // modelBar: בטלפון, הפס של בורר המודל מתחת לכותרת. רק במסך הפוסט
+  return { title: `פוסט ${number}`, back: `#/cycle/${post.cycle}`, body, onMount, modelBar: true };
 }

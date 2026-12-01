@@ -409,6 +409,8 @@ img { max-width: 100%; display: block; }
 
 .ai-actions { justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .proto-toggle { font-size: 14px; font-weight: 600; color: var(--primary-dark); border: 1px dashed var(--muted); border-radius: var(--r-ctl); padding: 6px 10px; }
+.proto-select { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.proto-select .select { width: auto; min-height: 40px; padding-block: 6px; font-size: 14px; }
 .ai-error { flex-wrap: wrap; }
 .ai-error-text { flex: 1; min-width: 180px; }
 .approved-note { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--finished); font-weight: 700; }
@@ -644,6 +646,37 @@ body[data-bg] .topbar .link-btn { color: var(--text); }
 .modal .link-btn, .sidebar .link-btn, .proto-box, .proto-toggle,
 .menu .small, .menu-user, .empty-state, .post-card-end { color: var(--text-head); }
 
+/* ===== בורר מודל (DESIGN, חלק 2, "בורר מודל") ===== */
+/* לשרית בלבד. במחשב גלולה בפס העליון, ובטלפון פס מתחת לכותרת במסך הפוסט */
+.model-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: none; background: var(--ai); color: var(--text); cursor: pointer;
+  font: 700 16px var(--font-ui);
+}
+.model-btn .icon { width: 20px; height: 20px; flex: none; }
+.model-btn:disabled { opacity: .5; cursor: default; }
+.model-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.model-pill .model-btn { height: 44px; border-radius: var(--r-pill); padding-inline: 18px; }
+.model-bar { display: none; }
+
+.model-list {
+  position: fixed; z-index: 50; margin: 0; padding: var(--s1); list-style: none;
+  background: var(--bg) var(--tex-surface) 0 0 / 256px; border-radius: 12px; box-shadow: var(--shadow-elev);
+}
+.model-list [role=option] {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  min-height: 44px; padding-inline: 12px; border-radius: var(--r-ctl);
+  font: 700 16px var(--font-ui); color: var(--text); cursor: pointer; white-space: nowrap;
+}
+.model-list.is-bar [role=option] { min-height: 48px; }
+.model-list [role=option]:hover { background: var(--tex-hover); }
+.model-list [aria-selected="true"], .model-list [aria-selected="true"]:hover { background: var(--muted); }
+.model-list [role=option]:focus-visible { outline-offset: -3px; }
+.model-check { display: inline-flex; width: 20px; height: 20px; }
+.model-check .icon { width: 20px; height: 20px; }
+/* בטלפון הרשימה ברוחב הפס, עם שוליים קטנים */
+.model-list.is-bar { inset-inline: var(--s1); }
+
 /* ===== טלפון ===== */
 /* מסך מחשב קטן: כותרות הטבלה נשברות לשתי שורות, ופחות ריווח בתאים */
 @media (max-width: 1279px) {
@@ -679,6 +712,15 @@ body[data-bg] .topbar .link-btn { color: var(--text); }
     text-align: center; font: 700 22px var(--font-head); color: var(--text-head);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  /* בורר המודל: פס ברוחב מלא מתחת לכותרת, שנשאר למעלה בגלילה */
+  .model-bar {
+    display: block; position: sticky; top: 60px; z-index: 29;
+  }
+  .model-bar .model-btn {
+    width: 100%; height: 48px; padding-inline: var(--s2); border-radius: 0;
+    justify-content: flex-start;
+  }
+  .model-bar .model-chevron { margin-inline-start: auto; }
   /* בטלפון הכותרת מופיעה בפס העליון. ה-h1 נשאר לקוראי מסך */
   .page-title {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
