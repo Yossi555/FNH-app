@@ -6,7 +6,7 @@
       "editing_done": true, "editing_done_at": "2026-10-19T09:00:00+02:00",
       "prompt": "Geode candle with crystal-like layers. Focus on the cut reveal and the colors.",
       "landing_page": "course_main",
-      "status": "approved", "approved_at": "2026-10-21T16:30:00+02:00",
+      "status": "approved", "ai_model": "gemini-flash", "approved_at": "2026-10-21T16:30:00+02:00",
       "text_done": true, "finished": true,
       "created_at": "2026-10-15T10:00:00+02:00" },
 
@@ -15,7 +15,7 @@
       "editing_done": true, "editing_done_at": "2026-10-19T09:00:00+02:00",
       "prompt": "Pink rose candle, petals poured one by one. Soft romantic mood.",
       "landing_page": "workshop",
-      "status": "approved", "approved_at": "2026-10-22T11:10:00+02:00",
+      "status": "approved", "ai_model": "claude-sonnet", "approved_at": "2026-10-22T11:10:00+02:00",
       "text_done": true, "finished": true,
       "created_at": "2026-10-15T10:05:00+02:00" },
 
@@ -24,7 +24,7 @@
       "editing_done": true, "editing_done_at": "2026-10-24T08:30:00+02:00",
       "prompt": "פוסט על נר רימון חדש. דגש על אווירה ביתית וחמה.",
       "landing_page": "course_main",
-      "status": "approved", "approved_at": "2026-10-26T12:00:00+02:00",
+      "status": "approved", "ai_model": "claude-sonnet", "approved_at": "2026-10-26T12:00:00+02:00",
       "text_done": true, "finished": true,
       "created_at": "2026-10-22T09:00:00+02:00" },
 
@@ -42,14 +42,14 @@
       "editing_done": true, "editing_done_at": "2026-10-31T09:00:00+02:00",
       "prompt": "Natural beeswax pillar candle. Honey color, the smell of a workshop.",
       "landing_page": "course_main",
-      "status": "approved", "approved_at": "2026-11-01T10:20:00+02:00",
+      "status": "approved", "ai_model": "gemini-flash", "approved_at": "2026-11-01T10:20:00+02:00",
       "created_at": "2026-10-29T09:00:00+02:00" },
 
     { "post_number": "0062", "video_name": "Citrus-Soy", "cycle": "003",
       "has_15": true, "has_30": true,
       "editing_done": true, "editing_done_at": "2026-10-31T09:00:00+02:00",
       "prompt": "נר סויה עם קליפות הדרים. רענן, קיצי, צבעוני.",
-      "status": "draft",
+      "status": "draft", "ai_model": "claude-sonnet",
       "created_at": "2026-10-29T09:10:00+02:00" },
 
     { "post_number": "0063", "video_name": "Ocean-Gel", "cycle": "003",
