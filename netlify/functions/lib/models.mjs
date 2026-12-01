@@ -7,7 +7,8 @@
 // api_model - שם המודל אצל הספק
 // label     - השם בבורר ובשורה "נכתב עם..."
 //
-// הנחה: השמות ב-api_model עוד לא נבדקו מול הספקים. באב הטיפוס הם לא בשימוש.
+// השמות ב-api_model נבדקו מול התיעוד של הספקים ב-1.12.2026 (Milestone 1).
+// הקריאה האמיתית הראשונה מדף הבדיקה מאשרת אותם סופית.
 
 export const MODELS = [
   { id: "gemini-flash",  provider: "gemini", api_model: "gemini-3.8-flash",  label: "Gemini 3.8 Flash" },

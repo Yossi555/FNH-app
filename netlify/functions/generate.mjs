@@ -1,0 +1,149 @@
+// הפונקציה היחידה של המערכת, בכתובת /api/generate (ARCHITECTURE סעיף 4).
+// רק היא מחזיקה את מפתחות ה-AI. היא לא כותבת ל-Supabase, ומחזירה JSON לדפדפן.
+//
+// Milestone 1: יש רק מצב בדיקה, "ping". הוא שולח למודל בקשה קבועה וקצרה, בלי קלט מהדפדפן.
+// המצבים "post" ו-"field", ובדיקת ה-token של המשתמש, נוספים ב-Milestones 2 ו-4.
+
+import { findModel } from "./lib/models.mjs";
+import { PROVIDERS, ProviderError } from "./lib/providers.mjs";
+
+export const config = { path: "/api/generate" };
+
+const MAX_BODY_BYTES = 20 * 1024; // גוף הבקשה עד 20KB
+const TIMEOUT_MS = 50_000;        // פחות ממגבלת 60 השניות של Netlify
+
+// בקשת הבדיקה של Milestone 1: קבועה בקוד, כדי שקריאה מבחוץ כמעט לא תעלה כסף
+const PING_PROMPT =
+  'This is a connection test. Reply with JSON only: "greeting" is one short friendly sentence in Hebrew, and "ok" is true.';
+const PING_SCHEMA = {
+  type: "object",
+  properties: {
+    greeting: { type: "string" },
+    ok: { type: "boolean" },
+  },
+  required: ["greeting", "ok"],
+  additionalProperties: false,
+};
+const PING_MAX_TOKENS = 1024;
+
+// ===== תשובות =====
+function corsHeaders() {
+  return {
+    "access-control-allow-origin": process.env.ALLOWED_ORIGIN || "",
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "content-type, authorization",
+    "access-control-max-age": "86400",
+    vary: "Origin",
+  };
+}
+
+// תמיד JSON, גם בשגיאה
+function json(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(), "content-type": "application/json; charset=utf-8" },
+  });
+}
+
+function fail(status, code, message) {
+  return json(status, { ok: false, error: { code, message } });
+}
+
+// ===== הפונקציה =====
+export default async function handler(req) {
+  try {
+    // 1. בקשת OPTIONS: כותרות CORS בלבד
+    if (req.method === "OPTIONS") return json(200, { ok: true });
+
+    // 2. מקור הבקשה. בלי ALLOWED_ORIGIN, כל בקשה נדחית
+    const allowed = process.env.ALLOWED_ORIGIN;
+    if (!allowed || req.headers.get("origin") !== allowed) {
+      return fail(403, "forbidden_origin", "הבקשה הגיעה ממקור לא מורשה.");
+    }
+
+    if (req.method !== "POST") return fail(400, "bad_request", "הבקשה לא תקינה.");
+
+    // 3. אימות המשתמש: נוסף ב-Milestone 2
+
+    // 4. בדיקת הקלט
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) {
+      return fail(400, "bad_request", "הבקשה ארוכה מדי.");
+    }
+    let body;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return fail(400, "bad_request", "הבקשה לא תקינה.");
+    }
+    if (!body || typeof body !== "object" || body.mode !== "ping") {
+      return fail(400, "bad_request", "הבקשה לא תקינה.");
+    }
+    // המודל חייב להיות ברשימה, ובודקים את זה לפני כל פנייה לספק
+    const model = typeof body.model === "string" ? findModel(body.model) : null;
+    if (!model) {
+      return fail(400, "model_not_allowed", "המודל שנבחר לא נמצא ברשימה. בחרי מודל אחר ונסי שוב.");
+    }
+
+    // 5-7. פנייה לספק של המודל, עם זמן קצוב, ובדיקת התשובה
+    return await runModel(model);
+  } catch (err) {
+    console.error("generate: unexpected error:", err);
+    return fail(500, "server_error", "משהו השתבש בשרת. נסי שוב.");
+  }
+}
+
+async function runModel(model) {
+  const unavailable = () =>
+    fail(502, "ai_unavailable", `המודל ${model.label} לא זמין כרגע. אפשר לבחור מודל אחר בפס העליון ולנסות שוב.`);
+
+  const provider = PROVIDERS[model.provider];
+  const apiKey = provider && process.env[provider.envKey];
+  if (!apiKey) {
+    console.error(`generate: no provider or missing key for model ${model.id}`);
+    return unavailable();
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const result = await provider.call({
+      apiModel: model.api_model,
+      apiKey,
+      prompt: PING_PROMPT,
+      schema: PING_SCHEMA,
+      maxTokens: PING_MAX_TOKENS,
+      signal: controller.signal,
+    });
+    // לא סומכים על הספק: בודקים שהתשובה תואמת לסכמה
+    if (!matchesPing(result)) {
+      console.error(`generate: ${model.id} answer does not match schema`);
+      return fail(502, "ai_invalid", "המודל החזיר תשובה לא תקינה. נסי שוב.");
+    }
+    return json(200, { ok: true, mode: "ping", model: model.id, result });
+  } catch (err) {
+    if (err.name === "AbortError") {
+      return fail(504, "ai_timeout", "המודל לא ענה בזמן. נסי שוב.");
+    }
+    // הפרטים הגולמיים רק ליומן הפונקציה, בלי המפתח
+    console.error(`generate: ${model.id}:`, err.message);
+    if (err instanceof ProviderError && err.kind === "unavailable") return unavailable();
+    if (err instanceof ProviderError && err.kind === "invalid") {
+      return fail(502, "ai_invalid", "המודל החזיר תשובה לא תקינה. נסי שוב.");
+    }
+    return fail(502, "ai_error", "משהו השתבש בפנייה למודל. נסי שוב.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function matchesPing(r) {
+  return (
+    r !== null &&
+    typeof r === "object" &&
+    !Array.isArray(r) &&
+    Object.keys(r).length === 2 &&
+    typeof r.greeting === "string" &&
+    typeof r.ok === "boolean"
+  );
+}
