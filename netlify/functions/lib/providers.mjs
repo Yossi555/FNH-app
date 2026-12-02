@@ -50,7 +50,11 @@ async function callGemini({ apiModel, apiKey, prompt, schema, maxTokens, signal 
       response_format: { type: "text", mime_type: "application/json", schema },
       // שלב החשיבה ברמה הנמוכה ביותר (ARCHITECTURE סעיף 4, "הגבלות").
       // ב-gemini-3.8-flash הרמה הנמוכה ביותר היא "low". על "minimal" חוזר 400 (נבדק ב-1.12.2026).
-      generation_config: { max_output_tokens: maxTokens, thinking_level: "low" },
+      // הנחה: ב-Gemini 2.5 אין thinking_level (היה שם thinking_budget), ולכן לא שולחים אותו
+      generation_config: {
+        max_output_tokens: maxTokens,
+        ...(apiModel.startsWith("gemini-2") ? {} : { thinking_level: "low" }),
+      },
     }),
   });
   await checkStatus(res, "gemini");
