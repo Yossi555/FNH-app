@@ -1,14 +1,23 @@
 // יוסי: מחזורים ופוסטים, והמסך "משימה בודדת: רשימת המחזור".
 // כל הפונקציות כאן אסינכרוניות, כמו קריאות ל-Supabase. באב הטיפוס הן עובדות מול js/mock/store.js.
+// מ-Milestone 2 רק listPosts קוראת מ-Supabase. השאר עוברות ב-Milestone 3.
 
 import { getDb, saveDb } from "./mock/store.js";
-import { START_POST_NUMBER } from "./config.js";
+import { START_POST_NUMBER, USE_MOCK } from "./config.js";
+import { supabase } from "./supabase.js";
 import { createRows, renameRows } from "./rows.js";
 import { esc, icon, badge, openModal, rerender, listOrigin, setFlash, renderFlash, $, $$ } from "./ui.js";
 import { cycleStage, stageText, stageBar } from "./dashboard.js";
 
 export async function listPosts() {
-  return getDb().posts.map((p) => ({ ...p }));
+  if (USE_MOCK) return getDb().posts.map((p) => ({ ...p }));
+  // ה-RLS מחזיר שורות רק למשתמש מחובר
+  const { data, error } = await supabase.from("posts").select("*").order("post_number");
+  if (error) {
+    console.warn("listPosts:", error.message);
+    throw new Error("לא הצלחנו לטעון את המחזורים. רעננו את הדף ונסו שוב.");
+  }
+  return data;
 }
 
 // הסטטוס שמוצג לפוסט: "גמור" גובר על הסטטוס של שרית

@@ -286,6 +286,8 @@ img { max-width: 100%; display: block; }
   background: var(--surface); border-radius: var(--r-card); padding: var(--s3);
   color: var(--primary-dark); text-align: center;
 }
+/* קישור בתוך הודעה, למשל במסך "בקרוב" (Milestone 2) */
+.empty-state a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ===== טבלה ===== */
 .tbl {

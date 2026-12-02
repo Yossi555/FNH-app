@@ -7,8 +7,9 @@
 //   #/post/0059      משימה בודדת: פוסט
 // כתובת לא מוכרת מחזירה ל-#/dashboard
 
+import { USE_MOCK } from "./config.js";
 import { loadDb, resetDb } from "./mock/store.js";
-import { login, logout, getUser } from "./auth.js";
+import { initAuth, onSignedOut, login, logout, getUser } from "./auth.js";
 import { esc, icon, avatar, setListOrigin, $, $$ } from "./ui.js";
 import { dashboardScreen } from "./dashboard.js";
 import { tasksScreen } from "./tasks.js";
@@ -158,10 +159,11 @@ function renderShell(user, { title, back, body, onMount, modelBar }) {
       <aside class="sidebar" aria-label="תפריט ראשי">
         <a class="brand" href="#/dashboard"><img src="assets/logo.png" alt="Fun N' Handy - לוח בקרה"></a>
         <nav class="nav">${navLinks()}</nav>
+        ${USE_MOCK ? `
         <div class="proto-box">
           <p class="small">כלים לאב הטיפוס</p>
           <button class="link-btn small" data-action="reset">איפוס נתונים</button>
-        </div>
+        </div>` : ""}
       </aside>
 
       <div class="main">
@@ -184,8 +186,9 @@ function renderShell(user, { title, back, body, onMount, modelBar }) {
               <p class="menu-user">${esc(user.name)}</p>
               ${navLinks()}
               <button data-action="logout">${icon("logout")} יציאה</button>
+              ${USE_MOCK ? `
               <hr>
-              <button class="small" data-action="reset">איפוס נתונים (אב טיפוס)</button>
+              <button class="small" data-action="reset">איפוס נתונים (אב טיפוס)</button>` : ""}
             </div>
           </div>
         </header>
@@ -251,18 +254,35 @@ document.addEventListener("click", (e) => {
 const SCREENS = {
   dashboard: (param, user) => dashboardScreen(user),
 
-  tasks: (param, user) => tasksScreen(user),
+  tasks: (param, user) => (USE_MOCK ? tasksScreen(user) : comingSoon("המשימות שלי")),
 
-  cycle: (param, user) => cycleScreen(param, user),
+  cycle: (param, user) => (USE_MOCK ? cycleScreen(param, user) : comingSoon(`מחזור ${param}`)),
 
-  post: (param, user) => postScreen(param, user),
+  post: (param, user) => (USE_MOCK ? postScreen(param, user) : comingSoon(`פוסט ${param}`)),
 };
+
+// מסך זמני, עד שהמסך עובר ל-Supabase (Milestones 3 ו-4. החלטה של יוסי ב-Milestone 2)
+function comingSoon(title) {
+  const body = `
+    <div class="titlebar">
+      <h1 class="page-title" tabindex="-1">${esc(title)}</h1>
+    </div>
+    <p class="empty-state">המסך הזה עוד בבנייה, והוא יגיע בקרוב. בינתיים אפשר לראות את כל המחזורים <a href="#/dashboard">בלוח הבקרה</a>.</p>`;
+  return { title, back: "#/dashboard", body };
+}
 
 // ===== הפעלה =====
 
 window.addEventListener("hashchange", route);
 
-loadDb()
+// סשן שנגמר מבחוץ, למשל token שלא התחדש, מחזיר למסך הכניסה
+onSignedOut(() => {
+  forgetModelChoice();
+  go("#/login");
+});
+
+// הנתונים המדומים נטענים רק באב הטיפוס
+Promise.all([USE_MOCK ? loadDb() : null, initAuth()])
   .then(route)
   .catch((err) => {
     app.innerHTML = `<div class="content"><div class="banner banner-err" role="alert">${esc(err.message)}</div></div>`;

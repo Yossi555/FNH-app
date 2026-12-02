@@ -2,10 +2,10 @@
 // מחושב בדפדפן מתוך posts, בכל טעינה. זהה ליוסי ולשרית, ולצפייה בלבד.
 // חישוב השלב והפס משותפים גם ל"המשימות שלי" ולרשימת המחזור (ARCHITECTURE סעיף 5, "אותו חישוב במסכים נוספים").
 
-import { DUE_DAYS } from "./config.js";
+import { DUE_DAYS, USE_MOCK } from "./config.js";
 import { listPosts, LENGTHS } from "./posts.js";
 import { openNewCycle } from "./tasks.js";
-import { avatar, shortDate, PEOPLE, $$ } from "./ui.js";
+import { avatar, shortDate, esc, PEOPLE, $$ } from "./ui.js";
 
 const STAGE_LABELS = { edit: "עריכה והזנה", text: "כתיבת מלל", complete: "השלמת גרסאות", done: "הושלם" };
 
@@ -97,9 +97,16 @@ function cardHtml(c) {
 }
 
 export async function dashboardScreen(user) {
-  const posts = await listPosts();
+  let posts = [];
+  let loadError = "";
+  try {
+    posts = await listPosts();
+  } catch (err) {
+    loadError = err.message;
+  }
   const cycles = computeCycles(posts);
-  const isOwner = user.role === "owner";
+  // "+ מחזור חדש" עובר ל-Supabase ב-Milestone 3. עד אז הוא מוצג רק באב הטיפוס
+  const isOwner = user.role === "owner" && USE_MOCK;
 
   const body = `
     <div class="titlebar">
@@ -110,7 +117,9 @@ export async function dashboardScreen(user) {
       </div>
     </div>
 
-    ${cycles.length
+    ${loadError
+      ? `<div class="banner banner-err" role="alert">${esc(loadError)}</div>`
+      : cycles.length
       ? `<ul class="plain-list float-grid" aria-label="מחזורים">${cycles.map(cardHtml).join("")}</ul>`
       : `<p class="empty-state">עוד אין מחזורים. כשיוסי יפתח מחזור, הוא יופיע כאן.</p>`}`;
 
