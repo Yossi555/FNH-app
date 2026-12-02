@@ -2,7 +2,7 @@
 // מחושב בדפדפן מתוך posts, בכל טעינה. זהה ליוסי ולשרית, ולצפייה בלבד.
 // חישוב השלב והפס משותפים גם ל"המשימות שלי" ולרשימת המחזור (ARCHITECTURE סעיף 5, "אותו חישוב במסכים נוספים").
 
-import { DUE_DAYS, USE_MOCK } from "./config.js";
+import { DUE_DAYS } from "./config.js";
 import { listPosts, LENGTHS } from "./posts.js";
 import { openNewCycle } from "./tasks.js";
 import { avatar, shortDate, esc, PEOPLE, $$ } from "./ui.js";
@@ -105,8 +105,8 @@ export async function dashboardScreen(user) {
     loadError = err.message;
   }
   const cycles = computeCycles(posts);
-  // "+ מחזור חדש" עובר ל-Supabase ב-Milestone 3. עד אז הוא מוצג רק באב הטיפוס
-  const isOwner = user.role === "owner" && USE_MOCK;
+  // "+ מחזור חדש": ליוסי בלבד (חזר ב-Milestone 3)
+  const isOwner = user.role === "owner";
 
   const body = `
     <div class="titlebar">

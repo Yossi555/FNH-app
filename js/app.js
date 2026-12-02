@@ -254,11 +254,14 @@ document.addEventListener("click", (e) => {
 const SCREENS = {
   dashboard: (param, user) => dashboardScreen(user),
 
-  tasks: (param, user) => (USE_MOCK ? tasksScreen(user) : comingSoon("המשימות שלי")),
+  // מ-Milestone 3 "המשימות שלי" ורשימת המחזור עובדים מול Supabase, לשני המשתמשים
+  tasks: (param, user) => tasksScreen(user),
 
-  cycle: (param, user) => (USE_MOCK ? cycleScreen(param, user) : comingSoon(`מחזור ${param}`)),
+  cycle: (param, user) => cycleScreen(param, user),
 
-  post: (param, user) => (USE_MOCK ? postScreen(param, user) : comingSoon(`פוסט ${param}`)),
+  // מסך הפוסט: ליוסי מ-Milestone 3. התצוגה של שרית, עם ה-AI, עוברת ב-Milestone 4
+  post: (param, user) =>
+    (USE_MOCK || user.role === "owner" ? postScreen(param, user) : comingSoon(`פוסט ${param}`)),
 };
 
 // מסך זמני, עד שהמסך עובר ל-Supabase (Milestones 3 ו-4. החלטה של יוסי ב-Milestone 2)

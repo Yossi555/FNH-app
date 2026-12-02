@@ -1,6 +1,5 @@
 // יוסי: מחזורים ופוסטים, והמסך "משימה בודדת: רשימת המחזור".
-// כל הפונקציות כאן אסינכרוניות, כמו קריאות ל-Supabase. באב הטיפוס הן עובדות מול js/mock/store.js.
-// מ-Milestone 2 רק listPosts קוראת מ-Supabase. השאר עוברות ב-Milestone 3.
+// פונקציות הנתונים אסינכרוניות, ומ-Milestone 3 הן עובדות מול Supabase. כש-USE_MOCK הוא true, הן עובדות מול js/mock/store.js.
 
 import { getDb, saveDb } from "./mock/store.js";
 import { START_POST_NUMBER, USE_MOCK } from "./config.js";
@@ -9,14 +8,20 @@ import { createRows, renameRows } from "./rows.js";
 import { esc, icon, badge, openModal, rerender, listOrigin, setFlash, renderFlash, $, $$ } from "./ui.js";
 import { cycleStage, stageText, stageBar } from "./dashboard.js";
 
+// הודעות השגיאה למשתמש. הפרטים הטכניים נכתבים רק בקונסולה, כ-warn
+const LOAD_ERROR = "לא הצלחנו לטעון את הנתונים. רעננו את הדף ונסו שוב.";
+const SAVE_ERROR = "השמירה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.";
+
+function fail(where, error, message = SAVE_ERROR) {
+  console.warn(`${where}:`, error.message);
+  throw new Error(message);
+}
+
 export async function listPosts() {
   if (USE_MOCK) return getDb().posts.map((p) => ({ ...p }));
   // ה-RLS מחזיר שורות רק למשתמש מחובר
   const { data, error } = await supabase.from("posts").select("*").order("post_number");
-  if (error) {
-    console.warn("listPosts:", error.message);
-    throw new Error("לא הצלחנו לטעון את המחזורים. רעננו את הדף ונסו שוב.");
-  }
+  if (error) fail("listPosts", error, "לא הצלחנו לטעון את המחזורים. רעננו את הדף ונסו שוב.");
   return data;
 }
 
@@ -43,93 +48,162 @@ export function nextPostNumber(posts) {
 }
 
 export async function listCycle(cycle) {
-  return (await listPosts())
-    .filter((p) => p.cycle === cycle)
-    .sort((a, b) => a.post_number.localeCompare(b.post_number));
+  if (USE_MOCK) {
+    return (await listPosts())
+      .filter((p) => p.cycle === cycle)
+      .sort((a, b) => a.post_number.localeCompare(b.post_number));
+  }
+  const { data, error } = await supabase.from("posts").select("*").eq("cycle", cycle).order("post_number");
+  if (error) fail("listCycle", error, LOAD_ERROR);
+  return data;
 }
 
 export async function getPost(number) {
-  const post = getDb().posts.find((p) => p.post_number === number);
-  return post ? { ...post } : null;
+  if (USE_MOCK) {
+    const post = getDb().posts.find((p) => p.post_number === number);
+    return post ? { ...post } : null;
+  }
+  const { data, error } = await supabase.from("posts").select("*").eq("post_number", number).maybeSingle();
+  if (error) fail("getPost", error, LOAD_ERROR);
+  return data;
 }
 
 // fields: video_name, has_10..has_60, yt_long_seconds, images_ready
 export async function addPost(cycle, fields) {
-  const db = getDb();
-  const post = {
-    has_10: false, has_15: false, has_30: false, has_60: false,
-    yt_long_seconds: null, images_ready: false,
-    editing_done: false, editing_done_at: null,
-    prompt: "", landing_page: null,
-    status: null, approved_at: null,
-    text_done: false, finished: false,
-    ...fields,
-    post_number: nextPostNumber(db.posts),
-    cycle,
-    created_at: new Date().toISOString(),
-  };
-  db.posts.push(post);
-  saveDb();
-  return { ...post };
+  if (USE_MOCK) {
+    const db = getDb();
+    const post = {
+      has_10: false, has_15: false, has_30: false, has_60: false,
+      yt_long_seconds: null, images_ready: false,
+      editing_done: false, editing_done_at: null,
+      prompt: "", landing_page: null,
+      status: null, approved_at: null,
+      text_done: false, finished: false,
+      ...fields,
+      post_number: nextPostNumber(db.posts),
+      cycle,
+      created_at: new Date().toISOString(),
+    };
+    db.posts.push(post);
+    saveDb();
+    return { ...post };
+  }
+
+  // המספר מחושב בדפדפן. הנחה: אם מישהו הוסיף פוסט באותו רגע, המפתח הראשי נכשל (23505),
+  // ומנסים שוב עם המספר הבא, עד שלוש פעמים
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: top, error: topError } = await supabase
+      .from("posts").select("post_number").order("post_number", { ascending: false }).limit(1);
+    if (topError) fail("addPost", topError);
+    const post_number = nextPostNumber(top);
+    const { data, error } = await supabase
+      .from("posts").insert({ ...pick(fields, OWNER_FIELDS), post_number, cycle }).select().single();
+    if (!error) return data;
+    if (error.code !== "23505") fail("addPost", error);
+  }
+  throw new Error(SAVE_ERROR);
 }
 
 // עדכון השדות של יוסי בפוסט אחד
 const OWNER_FIELDS = ["video_name", "has_10", "has_15", "has_30", "has_60", "yt_long_seconds", "images_ready"];
 
-export async function updatePost(number, fields) {
-  const post = getDb().posts.find((p) => p.post_number === number);
-  const renamed = "video_name" in fields && fields.video_name !== post.video_name;
-  for (const key of OWNER_FIELDS) if (key in fields) post[key] = fields[key];
-  saveDb();
-  // הנחה: כשהשם משתנה, גם output_id של השורות הקיימות מתעדכן, כי הוא נבנה מהשם
-  if (renamed) await renameRows(post);
-  return { ...post };
+function pick(fields, keys) {
+  return Object.fromEntries(keys.filter((k) => k in fields).map((k) => [k, fields[k]]));
 }
 
-// "סיימתי" של יוסי: מסמן את כל הפוסטים במחזור ויוצר את שורות המלל
-export async function finishEditing(cycle) {
-  const db = getDb();
-  const now = new Date().toISOString();
-  const cyclePosts = db.posts.filter((p) => p.cycle === cycle);
-  for (const p of cyclePosts) {
-    p.editing_done = true;
-    if (!p.editing_done_at) p.editing_done_at = now;
+export async function updatePost(number, fields) {
+  if (USE_MOCK) {
+    const post = getDb().posts.find((p) => p.post_number === number);
+    const renamed = "video_name" in fields && fields.video_name !== post.video_name;
+    for (const key of OWNER_FIELDS) if (key in fields) post[key] = fields[key];
+    saveDb();
+    if (renamed) await renameRows(post);
+    return { ...post };
   }
-  saveDb();
-  return createRows(cyclePosts.map((p) => p.post_number));
+
+  const before = "video_name" in fields ? await getPost(number) : null;
+  const { data, error } = await supabase
+    .from("posts").update(pick(fields, OWNER_FIELDS)).eq("post_number", number).select().single();
+  if (error) fail("updatePost", error);
+  // הנחה: כשהשם משתנה, גם output_id של השורות הקיימות מתעדכן, כי הוא נבנה מהשם
+  if (before && before.video_name !== data.video_name) await renameRows(data);
+  return data;
+}
+
+// "סיימתי" של יוסי: מסמן את כל הפוסטים במחזור ויוצר את שורות המלל (אוטומציה 1)
+export async function finishEditing(cycle) {
+  const now = new Date().toISOString();
+  if (USE_MOCK) {
+    const cyclePosts = getDb().posts.filter((p) => p.cycle === cycle);
+    for (const p of cyclePosts) {
+      p.editing_done = true;
+      if (!p.editing_done_at) p.editing_done_at = now;
+    }
+    saveDb();
+    return createRows(cyclePosts);
+  }
+
+  // editing_done_at מתמלא רק בפוסטים שבהם הוא עוד ריק, כדי שתאריך היעד של שרית לא יזוז
+  const first = await supabase.from("posts").update({ editing_done_at: now })
+    .eq("cycle", cycle).is("editing_done_at", null);
+  if (first.error) fail("finishEditing", first.error);
+  const second = await supabase.from("posts").update({ editing_done: true }).eq("cycle", cycle);
+  if (second.error) fail("finishEditing", second.error);
+  return createRows(await listCycle(cycle));
 }
 
 // "סיימתי" של שרית: text_done לכל הפוסטים במחזור (אוטומציה 2). יוסי יקבל התראה
 export async function finishTexts(cycle) {
-  for (const p of getDb().posts.filter((p) => p.cycle === cycle)) p.text_done = true;
-  saveDb();
+  if (USE_MOCK) {
+    for (const p of getDb().posts.filter((p) => p.cycle === cycle)) p.text_done = true;
+    return saveDb();
+  }
+  const { error } = await supabase.from("posts").update({ text_done: true }).eq("cycle", cycle);
+  if (error) fail("finishTexts", error);
 }
 
 // "גמור": לפוסט אחד או לכמה, וגם הסרת הסימון
 export async function setFinished(numbers, value) {
-  for (const p of getDb().posts.filter((p) => numbers.includes(p.post_number))) p.finished = value;
-  saveDb();
+  if (USE_MOCK) {
+    for (const p of getDb().posts.filter((p) => numbers.includes(p.post_number))) p.finished = value;
+    return saveDb();
+  }
+  const { error } = await supabase.from("posts").update({ finished: value }).in("post_number", numbers);
+  if (error) fail("setFinished", error);
 }
 
 // ===== מחיקה והעברה של פוסט (ARCHITECTURE סעיף 5, פעולות 7 ו-8) =====
 // מותר רק ליוסי, ורק כש-editing_done = false. המספור לא משתנה.
 
-// מחיקה: הפוסט ושורות המלל שלו, כמו on delete cascade
+// מחיקה: הפוסט ושורות המלל שלו (on delete cascade)
 export async function deletePost(number) {
-  const db = getDb();
-  const index = db.posts.findIndex((p) => p.post_number === number);
-  if (index === -1 || db.posts[index].editing_done) throw new Error("אי אפשר למחוק את הפוסט הזה.");
-  db.posts.splice(index, 1);
-  for (let i = db.texts.length - 1; i >= 0; i--) if (db.texts[i].post_number === number) db.texts.splice(i, 1);
-  saveDb();
+  if (USE_MOCK) {
+    const db = getDb();
+    const index = db.posts.findIndex((p) => p.post_number === number);
+    if (index === -1 || db.posts[index].editing_done) throw new Error("אי אפשר למחוק את הפוסט הזה.");
+    db.posts.splice(index, 1);
+    for (let i = db.texts.length - 1; i >= 0; i--) if (db.texts[i].post_number === number) db.texts.splice(i, 1);
+    return saveDb();
+  }
+  // התנאי editing_done = false נבדק גם בשאילתה עצמה. אם לא נמחקה שורה, הפוסט כבר נסגר
+  const { data, error } = await supabase.from("posts").delete()
+    .eq("post_number", number).eq("editing_done", false).select("post_number");
+  if (error) fail("deletePost", error);
+  if (!data.length) throw new Error("אי אפשר למחוק את הפוסט הזה.");
 }
 
 // העברה: רק מספר המחזור משתנה. output_id לא כולל את המחזור, ולכן גם הוא לא משתנה
 export async function movePost(number, cycle) {
-  const post = getDb().posts.find((p) => p.post_number === number);
-  if (!post || post.editing_done) throw new Error("אי אפשר להעביר את הפוסט הזה.");
-  post.cycle = cycle;
-  saveDb();
+  if (USE_MOCK) {
+    const post = getDb().posts.find((p) => p.post_number === number);
+    if (!post || post.editing_done) throw new Error("אי אפשר להעביר את הפוסט הזה.");
+    post.cycle = cycle;
+    return saveDb();
+  }
+  const { data, error } = await supabase.from("posts").update({ cycle })
+    .eq("post_number", number).eq("editing_done", false).select("post_number");
+  if (error) fail("movePost", error);
+  if (!data.length) throw new Error("אי אפשר להעביר את הפוסט הזה.");
 }
 
 // המחזורים שאפשר להעביר אליהם: כל המחזורים חוץ מהנוכחי, ומחזור חדש אחרי הגבוה ביותר.

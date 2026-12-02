@@ -3,6 +3,8 @@
 // שרית: הנחיה, דף נחיתה, הפעלת המודל, עריכה, "נסה שוב" ואישור (ARCHITECTURE סעיף 5, אוטומציות 3-6).
 
 import { getDb, saveDb } from "./mock/store.js";
+import { USE_MOCK } from "./config.js";
+import { supabase } from "./supabase.js";
 import { getPost, listCycle, postStatus, updatePost, readOwnerFields, LENGTHS } from "./posts.js";
 import { loadNetworks } from "./rows.js";
 import { relevantNetworks } from "../shared/relevance.js";
@@ -16,8 +18,16 @@ import { esc, icon, badge, openModal, copyButton, handleCopy, rerender, listOrig
 
 // ===== נתונים =====
 
+// מ-Milestone 3 הקריאה של השורות מ-Supabase, בשביל מסך הפוסט של יוסי.
+// הכתיבה של שרית (הנחיה, הפעלת המודל, עריכה ואישור) עוברת ב-Milestone 4
 export async function listTexts(number) {
-  return getDb().texts.filter((t) => t.post_number === number).map((t) => structuredClone(t));
+  if (USE_MOCK) return getDb().texts.filter((t) => t.post_number === number).map((t) => structuredClone(t));
+  const { data, error } = await supabase.from("texts").select("*").eq("post_number", number);
+  if (error) {
+    console.warn("listTexts:", error.message);
+    throw new Error("לא הצלחנו לטעון את שורות המלל. רעננו את הדף ונסו שוב.");
+  }
+  return data;
 }
 
 function dbPost(number) {
