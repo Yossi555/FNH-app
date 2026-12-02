@@ -2,9 +2,10 @@
 // רק היא מחזיקה את מפתחות ה-AI. היא לא כותבת ל-Supabase, ומחזירה JSON לדפדפן.
 //
 // Milestone 1: יש רק מצב בדיקה, "ping". הוא שולח למודל בקשה קבועה וקצרה, בלי קלט מהדפדפן.
-// המצבים "post" ו-"field", ובדיקת ה-token של המשתמש, נוספים ב-Milestones 2 ו-4.
+// Milestone 2: כל בקשה חייבת token של משתמש מחובר. המצבים "post" ו-"field" נוספים ב-Milestone 4.
 
 import { findModel } from "./lib/models.mjs";
+import { verifyUser } from "./lib/auth.mjs";
 import { PROVIDERS, ProviderError } from "./lib/providers.mjs";
 
 export const config = { path: "/api/generate" };
@@ -63,7 +64,11 @@ export default async function handler(req) {
 
     if (req.method !== "POST") return fail(400, "bad_request", "הבקשה לא תקינה.");
 
-    // 3. אימות המשתמש: נוסף ב-Milestone 2
+    // 3. אימות המשתמש: בלי token תקין של Supabase Auth, אין פנייה למודל
+    const user = await verifyUser(req);
+    if (!user) {
+      return fail(401, "unauthorized", "צריך להיכנס מחדש. רעננו את הדף והיכנסו שוב.");
+    }
 
     // 4. בדיקת הקלט
     const raw = await req.text();

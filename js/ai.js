@@ -5,14 +5,24 @@
 import { USE_MOCK, FUNCTION_URL } from "./config.js";
 import * as mock from "./mock/ai.js";
 import { getModel, setModelBusy } from "./models.js";
+import { getAccessToken } from "./auth.js";
 
 async function call(payload) {
   if (USE_MOCK) {
     return payload.mode === "post" ? mock.generatePost(payload) : mock.generateField(payload);
   }
-  // הנחה: החיבור האמיתי ייכתב כשיהיו Supabase ו-Netlify. עד אז הקריאה נכשלת בהודעה ברורה
-  if (!FUNCTION_URL) return { ok: false, error: { message: "הכתובת של המודל עוד לא הוגדרה." } };
-  throw new Error("החיבור האמיתי עוד לא נבנה");
+  // כל קריאה נשלחת עם ה-token של המשתמשת המחוברת. בלעדיו הפונקציה מחזירה 401
+  const token = await getAccessToken();
+  const res = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  // הפונקציה מחזירה תמיד JSON, גם בשגיאה
+  return res.json();
 }
 
 async function request(payload) {

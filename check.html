@@ -62,7 +62,9 @@
           </select>
         </div>
         <button type="button" class="btn btn-primary" id="btn-fn" disabled>קריאה לפונקציה</button>
+        <button type="button" class="btn btn-secondary" id="btn-fn-anon" disabled>קריאה בלי token</button>
       </div>
+      <p class="check-desc" id="who-fn"></p>
       <p class="check-status" id="st-fn" role="status"></p>
       <pre class="check-out" id="out-fn" dir="ltr"></pre>
     </section>
@@ -78,7 +80,8 @@
   </main>
 
   <script type="module">
-    import { FUNCTION_URL } from "./js/config.js";
+    import { FUNCTION_URL, SUPABASE_URL, SUPABASE_ANON_KEY } from "./js/config.js";
+    import { supabase } from "./js/supabase.js";
 
     const $ = (id) => document.getElementById(id);
     const show = (name, ok, text, data) => {
@@ -98,6 +101,7 @@
         sel.replaceChildren(...MODELS.map((m) => new Option(m.label, m.id)));
         sel.disabled = false;
         $("btn-fn").disabled = false;
+        $("btn-fn-anon").disabled = false;
       } catch (err) {
         show("models", false, "✗ הקובץ לא נטען.", { error: String(err) });
       } finally {
@@ -106,15 +110,26 @@
     }
 
     // ===== 2. קריאה לפונקציה =====
-    async function callFunction() {
-      const btn = $("btn-fn");
+    // מ-Milestone 2 הפונקציה דורשת token. הכפתור הראשי שולח את ה-token של מי שמחובר באפליקציה,
+    // והכפתור "קריאה בלי token" בודק שהפונקציה מחזירה 401
+    async function showWho() {
+      const { data } = await supabase.auth.getSession();
+      const role = data.session?.user?.app_metadata?.role;
+      $("who-fn").textContent = data.session
+        ? `מחובר באפליקציה, בתפקיד ${role || "לא ידוע"}. הקריאה תישלח עם ה-token.`
+        : "אף אחד לא מחובר באפליקציה. כדי לקבל תשובה מהמודל, צריך להיכנס קודם בדף הראשי.";
+    }
+
+    async function callFunction(withToken) {
+      const btn = $(withToken ? "btn-fn" : "btn-fn-anon");
       btn.disabled = true;
       $("sel-model").disabled = true;
       show("fn", true, "שולח... זה יכול לקחת כמה שניות.");
       try {
+        const token = withToken ? (await supabase.auth.getSession()).data.session?.access_token : null;
         const res = await fetch(FUNCTION_URL, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify({ mode: "ping", model: $("sel-model").value }),
         });
         const data = await res.json();
@@ -137,11 +152,15 @@
       btn.disabled = true;
       show("db", true, "קורא...");
       try {
-        const { supabase } = await import("./js/supabase.js");
+        // client נפרד בלי סשן: גם כשמישהו מחובר באפליקציה, הבדיקה הזו נעשית בלי משתמש
+        const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+        const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "fnh-check-anon" },
+        });
         const out = {};
         let leaked = false;
         for (const table of ["posts", "texts"]) {
-          const { data, error } = await supabase.from(table).select("*");
+          const { data, error } = await anon.from(table).select("*");
           if (error) {
             out[table] = { rows: 0, error: error.message, code: error.code };
           } else {
@@ -160,9 +179,11 @@
     }
 
     $("btn-models").addEventListener("click", loadModels);
-    $("btn-fn").addEventListener("click", callFunction);
+    $("btn-fn").addEventListener("click", () => callFunction(true));
+    $("btn-fn-anon").addEventListener("click", () => callFunction(false));
     $("btn-db").addEventListener("click", readTables);
     loadModels();
+    showWho();
   </script>
 </body>
 </html>
