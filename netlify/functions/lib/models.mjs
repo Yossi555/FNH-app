@@ -13,9 +13,6 @@
 export const MODELS = [
   { id: "gemini-flash",  provider: "gemini", api_model: "gemini-3.8-flash",  label: "Gemini 3.8 Flash" },
   { id: "claude-sonnet", provider: "claude", api_model: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
-  // בדיקה זמנית (Milestone 4, 2.12.2026): גרסאות Flash קודמות, כי gemini-3.8-flash לא עונה. יוסי יחליט מה נשאר
-  { id: "gemini-3-6-flash", provider: "gemini", api_model: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
-  { id: "gemini-2-5-flash", provider: "gemini", api_model: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
 ];
 
 export const DEFAULT_MODEL = MODELS[0].id;

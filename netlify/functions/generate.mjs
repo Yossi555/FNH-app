@@ -2,11 +2,14 @@
 // רק היא מחזיקה את מפתחות ה-AI. היא לא כותבת ל-Supabase, ומחזירה JSON לדפדפן.
 //
 // Milestone 1: יש רק מצב בדיקה, "ping". הוא שולח למודל בקשה קבועה וקצרה, בלי קלט מהדפדפן.
-// Milestone 2: כל בקשה חייבת token של משתמש מחובר. המצבים "post" ו-"field" נוספים ב-Milestone 4.
+// Milestone 2: כל בקשה חייבת token של משתמש מחובר.
+// Milestone 4: מצב "post" כותב פוסט שלם. מצב "field" ("נסה שוב" על שדה) נוסף ב-Milestone 5.
 
 import { findModel } from "./lib/models.mjs";
 import { verifyUser } from "./lib/auth.mjs";
 import { PROVIDERS, ProviderError } from "./lib/providers.mjs";
+import { validatePostRequest, buildPostSchema, matchesSchema, unifySharedEdits } from "./lib/post.mjs";
+import { buildPostPrompt } from "./lib/prompt.mjs";
 
 export const config = { path: "/api/generate" };
 
@@ -26,6 +29,7 @@ const PING_SCHEMA = {
   additionalProperties: false,
 };
 const PING_MAX_TOKENS = 1024;
+const POST_MAX_TOKENS = 8000; // ARCHITECTURE סעיף 4, "הגבלות"
 
 // ===== תשובות =====
 function corsHeaders() {
@@ -81,7 +85,7 @@ export default async function handler(req) {
     } catch {
       return fail(400, "bad_request", "הבקשה לא תקינה.");
     }
-    if (!body || typeof body !== "object" || body.mode !== "ping") {
+    if (!body || typeof body !== "object" || !["ping", "post"].includes(body.mode)) {
       return fail(400, "bad_request", "הבקשה לא תקינה.");
     }
     // המודל חייב להיות ברשימה, ובודקים את זה לפני כל פנייה לספק
@@ -90,15 +94,33 @@ export default async function handler(req) {
       return fail(400, "model_not_allowed", "המודל שנבחר לא נמצא ברשימה. בחרי מודל אחר ונסי שוב.");
     }
 
-    // 5-7. פנייה לספק של המודל, עם זמן קצוב, ובדיקת התשובה
-    return await runModel(model);
+    // 5. בניית הבקשה למודל
+    let job;
+    if (body.mode === "ping") {
+      job = { prompt: PING_PROMPT, schema: PING_SCHEMA, maxTokens: PING_MAX_TOKENS, mode: "ping" };
+    } else {
+      const req = validatePostRequest(body);
+      if (typeof req === "string") {
+        console.error(`generate: bad post request (${req})`);
+        if (req === "prompt_too_long") return fail(400, "bad_request", "ההנחיה ארוכה מדי. אפשר עד 2,000 תווים.");
+        if (req === "prompt_empty") return fail(400, "bad_request", "צריך לכתוב בהנחיה תיאור קצר של הסרטון.");
+        return fail(400, "bad_request", "הבקשה לא תקינה.");
+      }
+      job = {
+        prompt: buildPostPrompt(req), schema: buildPostSchema(req.targets), maxTokens: POST_MAX_TOKENS, mode: "post",
+        finish: (result) => unifySharedEdits(result, req.targets),
+      };
+    }
+
+    // 6-7. פנייה לספק של המודל, עם זמן קצוב, ובדיקת התשובה
+    return await runModel(model, job);
   } catch (err) {
     console.error("generate: unexpected error:", err);
     return fail(500, "server_error", "משהו השתבש בשרת. נסי שוב.");
   }
 }
 
-async function runModel(model) {
+async function runModel(model, job) {
   const unavailable = () =>
     fail(502, "ai_unavailable", `המודל ${model.label} לא זמין כרגע. אפשר לבחור מודל אחר בפס העליון ולנסות שוב.`);
 
@@ -115,17 +137,18 @@ async function runModel(model) {
     const result = await provider.call({
       apiModel: model.api_model,
       apiKey,
-      prompt: PING_PROMPT,
-      schema: PING_SCHEMA,
-      maxTokens: PING_MAX_TOKENS,
+      prompt: job.prompt,
+      schema: job.schema,
+      maxTokens: job.maxTokens,
       signal: controller.signal,
     });
     // לא סומכים על הספק: בודקים שהתשובה תואמת לסכמה
-    if (!matchesPing(result)) {
+    const valid = job.mode === "ping" ? matchesPing(result) : matchesSchema(result, job.schema);
+    if (!valid) {
       console.error(`generate: ${model.id} answer does not match schema`);
       return fail(502, "ai_invalid", "המודל החזיר תשובה לא תקינה. נסי שוב.");
     }
-    return json(200, { ok: true, mode: "ping", model: model.id, result });
+    return json(200, { ok: true, mode: job.mode, model: model.id, result: job.finish ? job.finish(result) : result });
   } catch (err) {
     if (err.name === "AbortError") {
       return fail(504, "ai_timeout", "המודל לא ענה בזמן. נסי שוב.");
