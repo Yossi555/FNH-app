@@ -3,13 +3,15 @@
 //
 // Milestone 1: יש רק מצב בדיקה, "ping". הוא שולח למודל בקשה קבועה וקצרה, בלי קלט מהדפדפן.
 // Milestone 2: כל בקשה חייבת token של משתמש מחובר.
-// Milestone 4: מצב "post" כותב פוסט שלם. מצב "field" ("נסה שוב" על שדה) נוסף ב-Milestone 5.
+// Milestone 4: מצב "post" כותב פוסט שלם.
+// Milestone 5: מצב "field", "נסה שוב" על שדה בודד.
 
 import { findModel } from "./lib/models.mjs";
 import { verifyUser } from "./lib/auth.mjs";
 import { PROVIDERS, ProviderError } from "./lib/providers.mjs";
 import { validatePostRequest, buildPostSchema, matchesSchema, unifySharedEdits } from "./lib/post.mjs";
-import { buildPostPrompt } from "./lib/prompt.mjs";
+import { validateFieldRequest, FIELD_SCHEMA, checkFieldValue } from "./lib/field.mjs";
+import { buildPostPrompt, buildFieldPrompt } from "./lib/prompt.mjs";
 
 export const config = { path: "/api/generate" };
 
@@ -30,6 +32,7 @@ const PING_SCHEMA = {
 };
 const PING_MAX_TOKENS = 1024;
 const POST_MAX_TOKENS = 8000; // ARCHITECTURE סעיף 4, "הגבלות"
+const FIELD_MAX_TOKENS = 2000; // הנחה: שדה בודד, גם תיאור יוטיוב, קצר בהרבה מזה
 
 // ===== תשובות =====
 function corsHeaders() {
@@ -85,7 +88,7 @@ export default async function handler(req) {
     } catch {
       return fail(400, "bad_request", "הבקשה לא תקינה.");
     }
-    if (!body || typeof body !== "object" || !["ping", "post"].includes(body.mode)) {
+    if (!body || typeof body !== "object" || !["ping", "post", "field"].includes(body.mode)) {
       return fail(400, "bad_request", "הבקשה לא תקינה.");
     }
     // המודל חייב להיות ברשימה, ובודקים את זה לפני כל פנייה לספק
@@ -98,6 +101,19 @@ export default async function handler(req) {
     let job;
     if (body.mode === "ping") {
       job = { prompt: PING_PROMPT, schema: PING_SCHEMA, maxTokens: PING_MAX_TOKENS, mode: "ping" };
+    } else if (body.mode === "field") {
+      const req = validateFieldRequest(body);
+      if (typeof req === "string") {
+        console.error(`generate: bad field request (${req})`);
+        if (req === "prompt_too_long") return fail(400, "bad_request", "ההנחיה ארוכה מדי. אפשר עד 2,000 תווים.");
+        if (req === "note_too_long") return fail(400, "bad_request", "ההערה ארוכה מדי. אפשר עד 300 תווים.");
+        if (req === "current_too_long") return fail(400, "bad_request", "הטקסט בשדה ארוך מדי.");
+        return fail(400, "bad_request", "הבקשה לא תקינה.");
+      }
+      job = {
+        prompt: buildFieldPrompt(req), schema: FIELD_SCHEMA, maxTokens: FIELD_MAX_TOKENS, mode: "field",
+        check: (result) => checkFieldValue(result.value, req),
+      };
     } else {
       const req = validatePostRequest(body);
       if (typeof req === "string") {
@@ -143,11 +159,14 @@ async function runModel(model, job) {
       signal: controller.signal,
     });
     // לא סומכים על הספק: בודקים שהתשובה תואמת לסכמה
-    const valid = job.mode === "ping" ? matchesPing(result) : matchesSchema(result, job.schema);
+    const valid = job.mode === "ping" ? matchesPing(result)
+      : matchesSchema(result, job.schema) && (!job.check || job.check(result));
     if (!valid) {
       console.error(`generate: ${model.id} answer does not match schema`);
       return fail(502, "ai_invalid", "המודל החזיר תשובה לא תקינה. נסי שוב.");
     }
+    // מצב field מחזיר { ok, value } (ARCHITECTURE סעיף 4, "מה חוזר מהפונקציה")
+    if (job.mode === "field") return json(200, { ok: true, mode: job.mode, model: model.id, value: result.value });
     return json(200, { ok: true, mode: job.mode, model: model.id, result: job.finish ? job.finish(result) : result });
   } catch (err) {
     if (err.name === "AbortError") {

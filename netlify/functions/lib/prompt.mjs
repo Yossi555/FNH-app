@@ -225,3 +225,65 @@ ${fieldGuideFor(req.targets)}
 
 Return only JSON that matches the given schema: one object per network, with "versions" holding one object per version, and every field filled.`;
 }
+
+// ===== מצב "field": "נסה שוב" על שדה בודד (Milestone 5) =====
+// אותם כללים, כללי לינקים ודוגמאות, ואחריהם השדה, הטקסט הנוכחי וההערה של שרית (ARCHITECTURE סעיף 4).
+// הנחה: בלי הערה, המודל כותב חלופה חדשה לאותו שדה, באותו אורך ובאותו טון.
+
+function describeField(req) {
+  const lines = [`Network: ${req.network} - ${NETWORK_GUIDE[req.network]}`];
+  if (req.version === null) {
+    lines.push(`Field: ${req.field} (for the whole network). ${FIELD_GUIDE[req.field]}`);
+  } else {
+    const secs = versionSeconds(req.version, req.yt_long_seconds);
+    if (secs) {
+      lines.push(`Field: ${req.field} of version "${req.version}", a ${secs}-second video. ${FIELD_GUIDE[req.field]}`);
+      if (req.field === "voiceover") {
+        const max = Math.round(secs * WORDS_PER_SECOND);
+        const min = Math.round(max * MIN_WORDS_RATIO);
+        lines.push(`Voiceover length: ${min}-${max} words, never more than ${max}.`);
+      }
+      // עריכה אחת לכל אורך: הטקסט הזה עולה לכל הרשתות שיש להן את האורך הזה
+      lines.push(`This version is one edit uploaded as is to every network that uses a ${secs}-second video, so write it to fit all of them, not only ${req.network}.`);
+    } else {
+      lines.push(`Field: ${req.field} of image ${req.version.slice(3)}. ${FIELD_GUIDE[req.field]}`);
+    }
+  }
+  lines.push(`Link ids for this field: ${req.link_ids.length ? req.link_ids.join(", ") : "none (write no link markers)"}`);
+  return lines.join("\n");
+}
+
+// בונה את הפרומפט לשדה בודד. req הוא הבקשה אחרי validateFieldRequest
+export function buildFieldPrompt(req) {
+  const note = req.note
+    ? `The writer's note about what to change (it may be in Hebrew or English; follow it):\n"""\n${req.note}\n"""`
+    : "The writer gave no note: write a fresh alternative of the same length and in the same voice.";
+  const instruction = req.prompt
+    ? `The writer's instruction for the whole post (it may be in Hebrew or English):\n"""\n${req.prompt}\n"""`
+    : "The writer's instruction for the whole post is empty.";
+  return `${RULES}
+
+${LINK_RULES}
+
+${EXAMPLES}
+
+=== Your task ===
+Rewrite one field of this post. Change only this field.
+
+Video name: ${req.video_name}
+
+${instruction}
+
+${describeField(req)}
+
+The current text of the field:
+"""
+${req.current_value}
+"""
+
+${note}
+
+If the current text has link markers that are allowed for this field, keep them unless the note asks otherwise.
+
+Return only JSON that matches the given schema: {"value": "<the new text of the field>"}.`;
+}
