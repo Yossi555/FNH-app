@@ -158,10 +158,24 @@ export function setFlash(messages) {
 
 export function renderFlash() {
   if (!flash) return "";
+  // שגיאה מוכרזת מיד לקורא מסך (alert). הודעת הצלחה מוכרזת בנימוס (status)
   const html = flash.map((m) => `
-    <div class="banner banner-${m.kind}" role="status">${icon(m.kind === "err" ? "alert" : "check")}<div>${m.html}</div></div>`).join("");
+    <div class="banner banner-${m.kind}" role="${m.kind === "err" ? "alert" : "status"}">${icon(m.kind === "err" ? "alert" : "check")}<div>${m.html}</div></div>`).join("");
   flash = null;
   return html;
+}
+
+// הודעה שמוצגת מיד באזור ההודעות של המסך, בלי לצייר אותו מחדש. למשל כשהשמירה נכשלה
+export function showFlash(messages) {
+  const area = $(".flash-area");
+  if (!area) return;
+  setFlash(messages);
+  area.innerHTML = renderFlash();
+}
+
+// אחרי שמירה שהצליחה, הודעת שגיאה ישנה כבר לא נכונה. הודעות הצלחה נשארות
+export function clearFlashErrors() {
+  $$(".flash-area .banner-err").forEach((el) => el.remove());
 }
 
 // ===== העתקה =====

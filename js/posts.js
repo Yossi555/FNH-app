@@ -5,7 +5,7 @@ import { getDb, saveDb } from "./mock/store.js";
 import { START_POST_NUMBER, USE_MOCK } from "./config.js";
 import { supabase } from "./supabase.js";
 import { createRows, renameRows } from "./rows.js";
-import { esc, icon, badge, openModal, rerender, listOrigin, setFlash, renderFlash, $, $$ } from "./ui.js";
+import { esc, icon, badge, openModal, rerender, listOrigin, setFlash, renderFlash, showFlash, clearFlashErrors, $, $$ } from "./ui.js";
 import { cycleStage, stageText, stageBar } from "./dashboard.js";
 
 // הודעות השגיאה למשתמש. הפרטים הטכניים נכתבים רק בקונסולה, כ-warn
@@ -410,7 +410,15 @@ export async function cycleScreen(cycle, user) {
       const finish = e.target.closest("input[data-finish]");
       if (finish) {
         const number = finish.dataset.finish;
-        await setFinished([number], finish.checked);
+        try {
+          await setFinished([number], finish.checked);
+        } catch (err) {
+          // השמירה נכשלה: התיבה חוזרת למצב השמור, כדי שהמסך לא יראה סימון שלא נשמר
+          finish.checked = !finish.checked;
+          showFlash([{ kind: "err", html: esc(err.message) }]);
+          return;
+        }
+        clearFlashErrors();
         const post = posts.find((p) => p.post_number === number);
         post.finished = finish.checked;
         $$(`input[data-finish="${number}"]`, list).forEach((b) => { b.checked = finish.checked; });
@@ -423,7 +431,14 @@ export async function cycleScreen(cycle, user) {
       const box = e.target.closest("input[data-field]");
       if (!box) return;
       const { post, field } = box.dataset;
-      await updatePost(post, { [field]: box.checked });
+      try {
+        await updatePost(post, { [field]: box.checked });
+      } catch (err) {
+        box.checked = !box.checked;
+        showFlash([{ kind: "err", html: esc(err.message) }]);
+        return;
+      }
+      clearFlashErrors();
       $$(`input[data-post="${post}"][data-field="${field}"]`, list).forEach((b) => { b.checked = box.checked; });
       // סימון אורך משנה את ההתקדמות של "עריכה והזנה" בפס
       const changed = posts.find((p) => p.post_number === post);
@@ -434,8 +449,17 @@ export async function cycleScreen(cycle, user) {
     $("#add-post")?.addEventListener("click", () => openNewPost(cycle));
 
     $("#finish-editing")?.addEventListener("click", async (e) => {
-      e.currentTarget.disabled = true;
-      const { created, noRows } = await finishEditing(cycle);
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      let result;
+      try {
+        result = await finishEditing(cycle);
+      } catch (err) {
+        btn.disabled = false;
+        showFlash([{ kind: "err", html: esc(err.message) }]);
+        return;
+      }
+      const { created, noRows } = result;
       const flash = [{
         kind: "ok",
         html: created
@@ -455,15 +479,28 @@ export async function cycleScreen(cycle, user) {
       rerender();
     });
 
-    $("#finish-all")?.addEventListener("click", async () => {
-      await setFinished(posts.map((p) => p.post_number), true);
+    $("#finish-all")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        await setFinished(posts.map((p) => p.post_number), true);
+      } catch (err) {
+        btn.disabled = false;
+        showFlash([{ kind: "err", html: esc(err.message) }]);
+        return;
+      }
       setFlash([{ kind: "ok", html: "כל הפוסטים במחזור סומנו כגמורים. אפשר להסיר סימון מפוסט שעוד בעבודה." }]);
       rerender();
     });
 
     $("#finish-texts")?.addEventListener("click", () => {
       const done = async () => {
-        await finishTexts(cycle);
+        try {
+          await finishTexts(cycle);
+        } catch (err) {
+          showFlash([{ kind: "err", html: esc(err.message) }]);
+          return;
+        }
         setFlash([{ kind: "ok", html: "סיימת את המחזור. יוסי יקבל התראה." }]);
         rerender();
       };

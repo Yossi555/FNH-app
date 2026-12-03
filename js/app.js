@@ -5,7 +5,7 @@
 //   #/tasks          המשימות שלי
 //   #/cycle/003      משימה בודדת: רשימת המחזור
 //   #/post/0059      משימה בודדת: פוסט
-// כתובת לא מוכרת מחזירה ל-#/dashboard
+// כתובת לא מוכרת מחזירה ל-#/tasks (מסך הבית מ-Milestone 6)
 
 import { USE_MOCK } from "./config.js";
 import { loadDb, resetDb } from "./mock/store.js";
@@ -18,6 +18,7 @@ import { postScreen } from "./texts.js";
 import { modelPicker, bindModelPickers, loadModelChoice, forgetModelChoice } from "./models.js";
 
 const app = document.getElementById("app");
+const HOME = "#/tasks";
 
 // ===== ניתוב =====
 
@@ -39,12 +40,13 @@ async function route() {
     if (name !== "login") return go("#/login");
     return renderLogin();
   }
-  if (name === "login" || name === "") return go("#/dashboard");
+  // מסך הבית הוא "המשימות שלי" (Milestone 6, פיצ'ר 24, החלטה של יוסי 3.12.2026). לוח הבקרה נשאר בתפריט
+  if (name === "login" || name === "") return go(HOME);
 
   const screen = SCREENS[name];
-  // כתובת לא מוכרת, מחזור שאינו בן שלוש ספרות או פוסט שאינו בן ארבע ספרות, חוזרים ל"לוח בקרה"
+  // כתובת לא מוכרת, מחזור שאינו בן שלוש ספרות או פוסט שאינו בן ארבע ספרות, חוזרים למסך הבית
   if (!screen || (name === "cycle" && !/^\d{3}$/.test(param)) || (name === "post" && !/^\d{4}$/.test(param))) {
-    return go("#/dashboard");
+    return go(HOME);
   }
   // רשימת המחזור זוכרת מאיזה מסך הגיעו, בשביל חץ החזרה
   const isList = name === "dashboard" || name === "tasks";
@@ -126,7 +128,7 @@ function renderLogin() {
     btn.disabled = true;
     try {
       await login(userId, pw.value);
-      go("#/dashboard");
+      go(HOME);
     } catch (error) {
       showError(error.message);
       btn.disabled = false;

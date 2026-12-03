@@ -151,9 +151,16 @@ function renderList(tasks) {
 }
 
 export async function tasksScreen(user) {
-  const posts = await listPosts();
+  // כשהטעינה נכשלת מוצגת הודעה במקום הרשימה, ו"רענון" נשאר זמין. ההתראות לא מסומנות כנראו
+  let posts = [];
+  let loadError = "";
+  try {
+    posts = await listPosts();
+  } catch (err) {
+    loadError = err.message;
+  }
   const tasks = computeTasks(posts, user.role);
-  const notes = takeNotifications(user.id, tasks);
+  const notes = loadError ? [] : takeNotifications(user.id, tasks);
   const isOwner = user.role === "owner";
 
   const filters = [["all", "הכל"], ["draft", "טיוטה"], ["approved", "מאושר"], ["finished", "גמור"]];
@@ -178,7 +185,9 @@ export async function tasksScreen(user) {
       <button class="link-btn small" id="refresh">רענון</button>
     </div>
 
-    <div id="task-list">${renderList(tasks)}</div>`;
+    <div id="task-list">${loadError
+      ? `<div class="banner banner-err" role="alert">${icon("alert")}<div>${esc(loadError)}</div></div>`
+      : renderList(tasks)}</div>`;
 
   function onMount() {
     const list = $("#task-list");
@@ -187,7 +196,7 @@ export async function tasksScreen(user) {
       btn.addEventListener("click", () => {
         activeFilter = btn.dataset.filter;
         $$(".pill").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-        list.innerHTML = renderList(tasks);
+        if (!loadError) list.innerHTML = renderList(tasks);
       }),
     );
 
