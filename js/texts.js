@@ -18,8 +18,17 @@ import { esc, icon, badge, openModal, copyButton, handleCopy, rerender, listOrig
 
 // ===== נתונים =====
 
-// מ-Milestone 3 הקריאה של השורות מ-Supabase, בשביל מסך הפוסט של יוסי.
-// הכתיבה של שרית (הנחיה, הפעלת המודל, עריכה ואישור) עוברת ב-Milestone 4
+const SAVE_ERROR = "השמירה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.";
+
+// שגיאה של Supabase: הפרטים לקונסול, והודעה בעברית למשתמשת
+// partial: חלק מהשינויים כבר נשמרו, ולכן אי אפשר לומר "שום שדה לא השתנה"
+function dbFail(where, error, message = SAVE_ERROR, partial = false) {
+  console.warn(`${where}:`, error.message);
+  throw Object.assign(new Error(message), { partial });
+}
+
+// מ-Milestone 3 הקריאה של השורות מ-Supabase. מ-Milestone 4 גם הכתיבה של שרית:
+// הנחיה, דף נחיתה, הפעלת המודל, עריכה ידנית ואישור
 export async function listTexts(number) {
   if (USE_MOCK) return getDb().texts.filter((t) => t.post_number === number).map((t) => structuredClone(t));
   const { data, error } = await supabase.from("texts").select("*").eq("post_number", number);
@@ -50,17 +59,36 @@ function writeValue(row, version, field, value) {
 
 // השדות של שרית בפוסט: prompt ו-landing_page
 export async function updatePostTexts(number, fields) {
-  const post = dbPost(number);
-  for (const key of ["prompt", "landing_page"]) if (key in fields) post[key] = fields[key];
-  saveDb();
+  const changes = {};
+  for (const key of ["prompt", "landing_page"]) if (key in fields) changes[key] = fields[key];
+  if (USE_MOCK) {
+    Object.assign(dbPost(number), changes);
+    saveDb();
+    return;
+  }
+  const { error } = await supabase.from("posts").update(changes).eq("post_number", number);
+  if (error) dbFail("updatePostTexts", error);
 }
 
 // עריכה ידנית: שומרים ומוסיפים 1 ל-manual_edit_count (אוטומציה 5)
 export async function saveField(rowId, version, field, value) {
-  const row = dbRow(rowId);
-  writeValue(row, version, field, value);
-  row.manual_edit_count += 1;
-  saveDb();
+  if (USE_MOCK) {
+    const row = dbRow(rowId);
+    writeValue(row, version, field, value);
+    row.manual_edit_count += 1;
+    saveDb();
+    return;
+  }
+  // קוראים את השורה העדכנית, כדי לא לדרוס שדות אחרים ב-versions ואת המונה.
+  // הנחה: קריאה ואחריה כתיבה מספיקות, כי רק שרית עורכת את המלל, ולא בשני מכשירים בבת אחת
+  const { data: row, error: readError } = await supabase.from("texts")
+    .select("versions, manual_edit_count").eq("id", rowId).single();
+  if (readError) dbFail("saveField", readError);
+  const changes = { manual_edit_count: row.manual_edit_count + 1, updated_at: new Date().toISOString() };
+  if (version) changes.versions = { ...row.versions, [version]: { ...row.versions[version], [field]: value } };
+  else changes[field] = value;
+  const { error } = await supabase.from("texts").update(changes).eq("id", rowId);
+  if (error) dbFail("saveField", error);
 }
 
 function linkIdsOf(network) {
@@ -82,9 +110,9 @@ function buildTargets(post, rows, networks) {
 
 // הפעלת המודל על פוסט (אוטומציה 3). בכשל לא משתנה אף שדה
 export async function runModel(number) {
-  const post = dbPost(number);
+  const post = USE_MOCK ? dbPost(number) : await getPost(number);
   const networks = await loadNetworks();
-  const rows = getDb().texts.filter((t) => t.post_number === number);
+  const rows = USE_MOCK ? getDb().texts.filter((t) => t.post_number === number) : await listTexts(number);
   const targets = buildTargets(post, rows, networks);
   if (!targets.length) throw new Error("אין לפוסט גרסאות שאפשר לכתוב להן מלל.");
 
@@ -95,17 +123,29 @@ export async function runModel(number) {
     yt_long_seconds: post.yt_long_seconds, targets,
   });
 
+  const now = new Date().toISOString();
+  const changed = [];
   for (const target of targets) {
     const out = result[target.network];
     const row = rows.find((r) => r.network === target.network);
     for (const [version, values] of Object.entries(out.versions || {})) row.versions[version] = { ...values };
     for (const field of target.fields) row[field] = out[field] ?? "";
-    row.updated_at = new Date().toISOString();
+    row.updated_at = now;
+    changed.push(row);
   }
-  post.status = "draft";
   // נשמר רק בהפעלה מלאה מוצלחת. "נסה שוב" על שדה לא משנה אותו (ARCHITECTURE סעיף 5)
-  post.ai_model = model;
-  saveDb();
+  const postChanges = { status: "draft", ai_model: model };
+
+  if (USE_MOCK) {
+    Object.assign(post, postChanges);
+    saveDb();
+    return;
+  }
+  // כל השורות נכתבות בבקשה אחת, כדי שלא יישאר פוסט שחלק מהרשתות שלו התעדכנו וחלק לא
+  const { error } = await supabase.from("texts").upsert(changed, { onConflict: "id" });
+  if (error) dbFail("runModel texts", error, "המלל נכתב, אבל השמירה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.");
+  const { error: postError } = await supabase.from("posts").update(postChanges).eq("post_number", number);
+  if (postError) dbFail("runModel post", postError, "המלל נשמר, אבל הסטטוס לא התעדכן. רעננו את הדף ונסו שוב.", true);
 }
 
 // "נסה שוב" על שדה (אוטומציה 4). מחזיר את הערך החדש
@@ -127,10 +167,14 @@ export async function retryField(rowId, version, field, note) {
 
 // אישור פוסט (אוטומציה 6)
 export async function approvePost(number) {
-  const post = dbPost(number);
-  post.status = "approved";
-  post.approved_at = new Date().toISOString();
-  saveDb();
+  const changes = { status: "approved", approved_at: new Date().toISOString() };
+  if (USE_MOCK) {
+    Object.assign(dbPost(number), changes);
+    saveDb();
+    return;
+  }
+  const { error } = await supabase.from("posts").update(changes).eq("post_number", number);
+  if (error) dbFail("approvePost", error);
 }
 
 // ===== השדות שמוצגים בכל לשונית =====
@@ -233,16 +277,17 @@ function detailsCard(post, isOwner, links, canRun) {
   const actions = isOwner
     ? `<div class="form-actions"><button class="btn btn-primary" type="submit">שמירה</button></div>`
     : `<div class="form-actions ai-actions">
+         ${USE_MOCK ? `
          <label class="proto-toggle proto-select">
            <span>אב טיפוס: הדגמת שגיאה</span>
            <select class="select" id="demo-fail">
              ${DEMO_FAIL_OPTIONS.map(([v, t]) => `
                <option value="${v}" ${demoFailure.get() === v ? "selected" : ""}>${t}</option>`).join("")}
            </select>
-         </label>
+         </label>` : ""}
          <div class="run-wrap">
            <button class="btn btn-ai" type="button" id="run-ai" aria-describedby="run-with"
-                   ${canRun && post.prompt.trim() ? "" : "disabled"}>
+                   ${canRun && (post.prompt || "").trim() ? "" : "disabled"}>
              ${icon("sparkle")} הפעלת המודל
            </button>
            <p class="small model-line" id="run-with">יופעל עם <bdi class="model-name" dir="ltr">${esc(getModel().label)}</bdi></p>
@@ -302,9 +347,13 @@ function backdropHtml(value, post, links) {
 }
 
 // שדה מלל לשרית: שדה עריכה, ולידו "נסה שוב" (או ✓ אחרי האישור)
+// מצב field בפונקציה מגיע ב-Milestone 5 (#16), ולכן "נסה שוב" על שדה מוצג רק באב הטיפוס
+const FIELD_RETRY = USE_MOCK;
+
 function editorField(item, post, links, ids, approved) {
   const side = approved
     ? `<span class="icon-btn is-ok" role="img" aria-label="מאושר">${icon("check")}</span>`
+    : !FIELD_RETRY ? ""
     : `<button type="button" class="icon-btn retry-btn" aria-label="נסה שוב: ${esc(item.label)}"
                aria-expanded="false" aria-controls="${ids.box}-retry">${icon("retry")}</button>`;
   return `
@@ -342,7 +391,7 @@ function textField(item, row, post, links, isOwner, approved) {
       <div class="tfield-row">
         ${isOwner ? ownerField(item, post, links, ids) : editorField(item, post, links, ids, approved)}
       </div>
-      ${isOwner || approved ? "" : retryBox(ids)}
+      ${isOwner || approved || !FIELD_RETRY ? "" : retryBox(ids)}
     </div>`;
 }
 
@@ -367,7 +416,7 @@ function textsBody(rows, networks, post, links, isOwner) {
   return `
     ${aiError && !isOwner ? `
       <div class="banner banner-err ai-error" role="alert">${icon("alert")}
-        <div class="ai-error-text">${esc(aiError.message)} שום שדה לא השתנה.</div>
+        <div class="ai-error-text">${esc(aiError.message)}${aiError.partial ? "" : " שום שדה לא השתנה."}</div>
         <button type="button" class="btn btn-secondary" id="ai-retry">${icon("retry")} נסה שוב</button>
       </div>` : ""}
     <div class="banner banner-err small" role="note" id="missing-link" ${anyMissing(rows, networks, post, links) ? "" : "hidden"}>
@@ -509,26 +558,45 @@ export async function postScreen(number, user) {
       if (banner) banner.hidden = !$$(".hl-input").some((ta) => hasMissingLink(ta.value, post, links));
     }
 
+    // שגיאת שמירה מוצגת מעל השדות, וקורא מסך מקריא אותה
+    function showError(message) {
+      const area = $(".flash-area");
+      area.innerHTML = `<div class="banner banner-err" role="alert">${icon("alert")}<div>${esc(message)}</div></div>`;
+    }
+
     async function savePrompt() {
-      if (prompt.value === post.prompt) return;
+      if (prompt.value === (post.prompt || "")) return;
       post.prompt = prompt.value;
       await updatePostTexts(number, { prompt: post.prompt });
     }
 
     prompt.addEventListener("input", () => { runBtn.disabled = !rows.length || !prompt.value.trim(); });
-    prompt.addEventListener("blur", savePrompt);
+    prompt.addEventListener("blur", () => savePrompt().catch((error) => showError(error.message)));
 
     $("#landing").addEventListener("change", async (e) => {
+      const before = post.landing_page;
       post.landing_page = e.target.value || null;
-      await updatePostTexts(number, { landing_page: post.landing_page });
+      try {
+        await updatePostTexts(number, { landing_page: post.landing_page });
+      } catch (error) {
+        post.landing_page = before;
+        e.target.value = before || "";
+        showError(error.message);
+        return;
+      }
       refreshHighlights();
       say(post.landing_page ? "דף הנחיתה נשמר." : "דף הנחיתה הוסר.");
     });
 
-    $("#demo-fail").addEventListener("change", (e) => demoFailure.set(e.target.value));
+    $("#demo-fail")?.addEventListener("change", (e) => demoFailure.set(e.target.value));
 
     async function start() {
-      await savePrompt();
+      try {
+        await savePrompt();
+      } catch (error) {
+        showError(error.message);
+        return;
+      }
       runBtn.disabled = true;
       const textsBodyEl = $("#texts-body");
       textsBodyEl.innerHTML = loadingHtml();
@@ -538,7 +606,7 @@ export async function postScreen(number, user) {
         aiError = null;
         setFlash([{ kind: "ok", html: "המלל נוצר, והסטטוס עכשיו טיוטה. אפשר לעבור על השדות ולתקן." }]);
       } catch (error) {
-        aiError = { number, message: error.message };
+        aiError = { number, message: error.message, partial: Boolean(error.partial) };
       }
       // אם בזמן הטעינה עברו למסך אחר, לא מציירים מחדש
       if (location.hash === `#/post/${number}`) rerender();
@@ -569,8 +637,13 @@ export async function postScreen(number, user) {
         const { row, version, field } = ta.dataset;
         const r = findRow(row);
         if (ta.value === readValue(r, version, field)) return;
+        try {
+          await saveField(row, version, field, ta.value);
+        } catch (error) {
+          showError(error.message);
+          return;
+        }
         writeValue(r, version, field, ta.value);
-        await saveField(row, version, field, ta.value);
         refreshHighlights();
         say("השינוי נשמר.");
       });
@@ -622,8 +695,15 @@ export async function postScreen(number, user) {
       }),
     );
 
-    $("#approve")?.addEventListener("click", async () => {
-      await approvePost(number);
+    $("#approve")?.addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
+      try {
+        await approvePost(number);
+      } catch (error) {
+        e.currentTarget.disabled = false;
+        showError(error.message);
+        return;
+      }
       setFlash([{ kind: "ok", html: "הפוסט אושר." }]);
       rerender();
     });

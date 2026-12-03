@@ -259,9 +259,8 @@ const SCREENS = {
 
   cycle: (param, user) => cycleScreen(param, user),
 
-  // מסך הפוסט: ליוסי מ-Milestone 3. התצוגה של שרית, עם ה-AI, עוברת ב-Milestone 4
-  post: (param, user) =>
-    (USE_MOCK || user.role === "owner" ? postScreen(param, user) : comingSoon(`פוסט ${param}`)),
+  // מסך הפוסט: ליוסי מ-Milestone 3, ולשרית, עם ה-AI, מ-Milestone 4
+  post: (param, user) => postScreen(param, user),
 };
 
 // מסך זמני, עד שהמסך עובר ל-Supabase (Milestones 3 ו-4. החלטה של יוסי ב-Milestone 2)
