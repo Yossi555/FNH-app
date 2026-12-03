@@ -30,6 +30,12 @@ export async function initAuth() {
   }
   const { data } = await supabase.auth.getSession();
   setFrom(data.session?.user);
+  // הסשן השמור מחזיק עותק ישן של user_metadata. בחירת מודל ממכשיר אחר נמצאת רק בשרת,
+  // ולכן קוראים את המשתמש מחדש. בלי רשת נשארים עם העותק השמור
+  if (currentUser) {
+    const { data: fresh, error } = await supabase.auth.getUser();
+    if (!error && fresh.user) setFrom(fresh.user);
+  }
   // סשן שמור של משתמש בלי תפקיד: מנתקים, כדי שלא יישאר תקוע
   if (data.session && !currentUser) await supabase.auth.signOut({ scope: "local" });
 }
