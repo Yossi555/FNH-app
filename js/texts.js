@@ -70,12 +70,16 @@ export async function updatePostTexts(number, fields) {
   if (error) dbFail("updatePostTexts", error);
 }
 
-// עריכה ידנית: שומרים ומוסיפים 1 ל-manual_edit_count (אוטומציה 5)
-export async function saveField(rowId, version, field, value) {
+// עריכה ידנית: שומרים ומוסיפים 1 ל-manual_edit_count (אוטומציה 5).
+// עריכה אחת לכל אורך (החלטה של יוסי, 3.12.2026): שדה של גרסה נשמר גם בשורות של הרשתות
+// האחרות בפוסט שיש להן אותה גרסה (sharedIds).
+// הנחה: המונה עולה רק בשורה שבה שרית ערכה, כי זו עריכה אחת שלה
+export async function saveField(rowId, version, field, value, sharedIds = []) {
   if (USE_MOCK) {
     const row = dbRow(rowId);
     writeValue(row, version, field, value);
     row.manual_edit_count += 1;
+    for (const id of sharedIds) writeValue(dbRow(id), version, field, value);
     saveDb();
     return;
   }
@@ -89,7 +93,20 @@ export async function saveField(rowId, version, field, value) {
   else changes[field] = value;
   const { error } = await supabase.from("texts").update(changes).eq("id", rowId);
   if (error) dbFail("saveField", error);
+
+  for (const id of sharedIds) {
+    const { data: other, error: otherReadError } = await supabase.from("texts")
+      .select("versions").eq("id", id).single();
+    if (otherReadError) dbFail("saveField shared", otherReadError, SHARED_ERROR, true);
+    const { error: otherError } = await supabase.from("texts").update({
+      versions: { ...other.versions, [version]: { ...other.versions[version], [field]: value } },
+      updated_at: changes.updated_at,
+    }).eq("id", id);
+    if (otherError) dbFail("saveField shared", otherError, SHARED_ERROR, true);
+  }
 }
+
+const SHARED_ERROR = "השינוי נשמר ברשת הזו, אבל לא בכל הרשתות עם אותה גרסה. רעננו את הדף ונסו שוב.";
 
 function linkIdsOf(network) {
   return [...(network.links.variable ? ["landing"] : []), ...network.links.fixed];
@@ -646,15 +663,21 @@ export async function postScreen(number, user) {
         const { row, version, field } = ta.dataset;
         const r = findRow(row);
         if (ta.value === readValue(r, version, field)) return;
+        // עריכה אחת לכל אורך: אותה גרסה ברשתות האחרות של הפוסט
+        const shared = version ? rows.filter((o) => o.id !== row && o.versions?.[version]) : [];
         try {
-          await saveField(row, version, field, ta.value);
+          await saveField(row, version, field, ta.value, shared.map((o) => o.id));
         } catch (error) {
           showError(error.message);
           return;
         }
-        writeValue(r, version, field, ta.value);
+        for (const o of [r, ...shared]) writeValue(o, version, field, ta.value);
+        for (const o of shared) {
+          const other = $(`.hl-input[data-row="${o.id}"][data-version="${version}"][data-field="${field}"]`);
+          if (other) other.value = ta.value;
+        }
         refreshHighlights();
-        say("השינוי נשמר.");
+        say(shared.length ? "השינוי נשמר בכל הרשתות עם אותה גרסה." : "השינוי נשמר.");
       });
     });
 
