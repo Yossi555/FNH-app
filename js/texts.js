@@ -564,10 +564,19 @@ export async function postScreen(number, user) {
       area.innerHTML = `<div class="banner banner-err" role="alert">${icon("alert")}<div>${esc(message)}</div></div>`;
     }
 
-    async function savePrompt() {
-      if (prompt.value === (post.prompt || "")) return;
-      post.prompt = prompt.value;
-      await updatePostTexts(number, { prompt: post.prompt });
+    // לחיצה על "הפעלת המודל" יוצאת מהשדה, וה-blur מתחיל שמירה. start() מחכה לאותה שמירה,
+    // כדי ש-runModel לא יקרא מ-Supabase הנחיה ישנה
+    let pendingSave = Promise.resolve();
+    function savePrompt() {
+      if (prompt.value !== (post.prompt || "")) {
+        const before = post.prompt;
+        post.prompt = prompt.value;
+        pendingSave = updatePostTexts(number, { prompt: post.prompt }).catch((error) => {
+          post.prompt = before;
+          throw error;
+        });
+      }
+      return pendingSave;
     }
 
     prompt.addEventListener("input", () => { runBtn.disabled = !rows.length || !prompt.value.trim(); });
