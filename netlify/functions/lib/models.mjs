@@ -10,9 +10,10 @@
 // השמות ב-api_model נבדקו מול התיעוד של הספקים ב-1.12.2026 (Milestone 1).
 // הקריאה האמיתית הראשונה מדף הבדיקה מאשרת אותם סופית.
 
+// Claude ראשון, ולכן ברירת המחדל (החלטה של יוסי, 3.12.2026). Gemini החזיר 503 במפתח החינמי
 export const MODELS = [
-  { id: "gemini-flash",  provider: "gemini", api_model: "gemini-3.8-flash",  label: "Gemini 3.8 Flash" },
   { id: "claude-sonnet", provider: "claude", api_model: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
+  { id: "gemini-flash",  provider: "gemini", api_model: "gemini-3.8-flash",  label: "Gemini 3.8 Flash" },
 ];
 
 export const DEFAULT_MODEL = MODELS[0].id;
