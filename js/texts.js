@@ -736,6 +736,8 @@ export async function postScreen(number, user) {
         showError(error.message);
         return;
       }
+      // שגיאה מהרצה קודמת כבר לא רלוונטית אחרי שהפוסט אושר
+      aiError = null;
       setFlash([{ kind: "ok", html: "הפוסט אושר." }]);
       rerender();
     });

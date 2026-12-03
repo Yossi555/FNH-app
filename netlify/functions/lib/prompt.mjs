@@ -21,6 +21,9 @@
 //   שלא היה במקור של שרית.
 
 const WORDS_PER_SECOND = 2.5;
+// הקריינות יצאה ארוכה מהיעד בגרסאות 30 ו-long (למשל 85 מילים במקום 75), ולכן היעד הוא טווח עם תקרה.
+// הנחה: 85% מהתקרה כגבול תחתון, כדי שהקריינות לא תהיה קצרה מדי
+const MIN_WORDS_RATIO = 0.85;
 
 // מה כל שדה, במילים שהמודל מבין
 const FIELD_GUIDE = {
@@ -50,7 +53,7 @@ Rules:
 1. Tone: aesthetic, experiential, artistic, warm and sophisticated.
 2. Not salesy, unless the instruction says otherwise. Focus on curiosity, on sensory details (ASMR, look, texture, scent, glow) and on community engagement, for example a closing question to the audience. When the courses are mentioned, invite gently.
 3. Language: every text is in English, for an American audience. The only exception is thumbnail_description_he, which is in Hebrew.
-4. Voiceover: fits the length of its version. Aim for about ${WORDS_PER_SECOND} spoken words per second of video. Write it to be read aloud: no emoji, no hashtags.
+4. Voiceover: fits the length of its version, at ${WORDS_PER_SECOND} spoken words per second of video. Each version gives a word range: stay inside it and never go over the maximum, because a longer voiceover does not fit the video. Count the words before you answer. Write it to be read aloud: no emoji, no hashtags.
 5. Each network has its own voice, as in the examples: TikTok captions are short with hashtags at the end; Facebook captions are a few short paragraphs; YouTube descriptions are longer and structured; Pinterest titles and descriptions are search-friendly.
 6. Write only what the instruction and the video name support. Do not invent facts, prices, dates or offers.
 7. One edit per length: each video length is a single edit, and the same edit is uploaded to every network that uses that length (for example, the 15-second edit goes to Facebook, TikTok and YouTube Shorts). The on-screen text and the voiceover are burned into the video, so for a given version they must be identical, word for word, in every network where that version appears. Write them once and repeat them. Only the texts outside the video (title, description, tags, pinned comment) are written separately for each network.`;
@@ -166,8 +169,9 @@ function describeTarget(t, ytLongSeconds) {
   for (const v of t.versions) {
     const secs = versionSeconds(v, ytLongSeconds);
     if (secs) {
-      const words = Math.round(secs * WORDS_PER_SECOND);
-      lines.push(`  - version "${v}": a ${secs}-second video. Fields: ${t.version_fields.join(", ")}. Voiceover: about ${words} words.`);
+      const max = Math.round(secs * WORDS_PER_SECOND);
+      const min = Math.round(max * MIN_WORDS_RATIO);
+      lines.push(`  - version "${v}": a ${secs}-second video. Fields: ${t.version_fields.join(", ")}. Voiceover: ${min}-${max} words, never more than ${max}.`);
     } else {
       lines.push(`  - version "${v}": image ${v.slice(3)} of ${t.versions.length}. Fields: ${t.version_fields.join(", ")}.`);
     }
