@@ -94,15 +94,20 @@ export async function saveField(rowId, version, field, value, sharedIds = []) {
   const { error } = await supabase.from("texts").update(changes).eq("id", rowId);
   if (error) dbFail("saveField", error);
 
-  for (const id of sharedIds) {
+  await saveShared(sharedIds, version, field, value, changes.updated_at);
+}
+
+// עריכה אחת לכל אורך: אותו ערך בשדה של הגרסה, בשורות של הרשתות האחרות בפוסט
+async function saveShared(ids, version, field, value, updatedAt) {
+  for (const id of ids) {
     const { data: other, error: otherReadError } = await supabase.from("texts")
       .select("versions").eq("id", id).single();
-    if (otherReadError) dbFail("saveField shared", otherReadError, SHARED_ERROR, true);
+    if (otherReadError) dbFail("saveShared", otherReadError, SHARED_ERROR, true);
     const { error: otherError } = await supabase.from("texts").update({
       versions: { ...other.versions, [version]: { ...other.versions[version], [field]: value } },
-      updated_at: changes.updated_at,
+      updated_at: updatedAt,
     }).eq("id", id);
-    if (otherError) dbFail("saveField shared", otherError, SHARED_ERROR, true);
+    if (otherError) dbFail("saveShared", otherError, SHARED_ERROR, true);
   }
 }
 
@@ -165,22 +170,42 @@ export async function runModel(number) {
   if (postError) dbFail("runModel post", postError, "המלל נשמר, אבל הסטטוס לא התעדכן. רעננו את הדף ונסו שוב.", true);
 }
 
-// "נסה שוב" על שדה (אוטומציה 4). מחזיר את הערך החדש
-export async function retryField(rowId, version, field, note) {
-  const row = dbRow(rowId);
-  const post = dbPost(row.post_number);
-  const network = (await loadNetworks()).find((n) => n.id === row.network);
+// "נסה שוב" על שדה (אוטומציה 4). מחזיר את הערך החדש.
+// post ו-currentValue מגיעים מהמסך, כדי שהמודל יקבל את מה ששרית רואה, גם אם השמירה ביציאה מהשדה עוד לא הסתיימה.
+// עריכה אחת לכל אורך (החלטה של יוסי, 3.12.2026): הערך החדש נשמר גם ב-sharedIds.
+// הנחה: retry_count עולה רק בשורה שבה שרית לחצה, כמו manual_edit_count בעריכה ידנית
+export async function retryField({ post, rowId, network, version, field, currentValue, note, sharedIds = [] }) {
+  const spec = (await loadNetworks()).find((n) => n.id === network);
+  // בכשל של המודל נזרקת שגיאה, ושום שדה לא משתנה
   const value = await generateField({
-    post_number: post.post_number, video_name: post.video_name, prompt: post.prompt,
-    yt_long_seconds: post.yt_long_seconds,
-    network: row.network, version: version || null, field,
-    current_value: readValue(row, version, field), note, link_ids: linkIdsOf(network),
+    post_number: post.post_number, video_name: post.video_name, prompt: post.prompt || "",
+    yt_long_seconds: post.yt_long_seconds ?? null,
+    network, version: version || null, field,
+    current_value: currentValue, note, link_ids: linkIdsOf(spec),
   });
-  writeValue(row, version, field, value);
-  row.retry_count += 1;
-  saveDb();
+
+  if (USE_MOCK) {
+    const row = dbRow(rowId);
+    writeValue(row, version, field, value);
+    row.retry_count += 1;
+    for (const id of sharedIds) writeValue(dbRow(id), version, field, value);
+    saveDb();
+    return value;
+  }
+  // קוראים את השורה רק אחרי שהמודל ענה, כדי לא לדרוס עריכה ששרית שמרה בשדה אחר בזמן הכתיבה
+  const { data: row, error: readError } = await supabase.from("texts")
+    .select("versions, retry_count").eq("id", rowId).single();
+  if (readError) dbFail("retryField", readError, RETRY_SAVE_ERROR);
+  const changes = { retry_count: row.retry_count + 1, updated_at: new Date().toISOString() };
+  if (version) changes.versions = { ...row.versions, [version]: { ...row.versions[version], [field]: value } };
+  else changes[field] = value;
+  const { error } = await supabase.from("texts").update(changes).eq("id", rowId);
+  if (error) dbFail("retryField", error, RETRY_SAVE_ERROR);
+  await saveShared(sharedIds, version, field, value, changes.updated_at);
   return value;
 }
+
+const RETRY_SAVE_ERROR = "השדה נכתב מחדש, אבל השמירה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.";
 
 // אישור פוסט (אוטומציה 6)
 export async function approvePost(number) {
@@ -363,9 +388,9 @@ function backdropHtml(value, post, links) {
   return renderLinks(value, post, links, { raw: true }) + tail;
 }
 
-// שדה מלל לשרית: שדה עריכה, ולידו "נסה שוב" (או ✓ אחרי האישור)
-// מצב field בפונקציה מגיע ב-Milestone 5 (#16), ולכן "נסה שוב" על שדה מוצג רק באב הטיפוס
-const FIELD_RETRY = USE_MOCK;
+// שדה מלל לשרית: שדה עריכה, ולידו "נסה שוב" (או ✓ אחרי האישור).
+// מ-Milestone 5 "נסה שוב" על שדה עובד מול הפונקציה (מצב field)
+const FIELD_RETRY = true;
 
 function editorField(item, post, links, ids, approved) {
   const side = approved
@@ -698,23 +723,37 @@ export async function postScreen(number, user) {
         const note = $("input", box);
         const err = $(".field-error", box);
         const ta = $(`#${box.id.replace(/-retry$/, "")}`);
-        btn.disabled = true;
+        const r = findRow(row);
+        // עריכה אחת לכל אורך: אותה גרסה ברשתות האחרות של הפוסט
+        const shared = version ? rows.filter((o) => o.id !== row && o.versions?.[version]) : [];
+        // הנחה: בזמן הכתיבה מחדש כל כפתורי המודל מושבתים, כדי ששתי קריאות לא יכתבו לאותן שורות
+        const aiButtons = [runBtn, ...$$(".rewrite-btn")];
+        aiButtons.forEach((b) => { b.disabled = true; });
         btn.textContent = "כותבים מחדש...";
         err.textContent = "";
         try {
-          const value = await retryField(row, version, field, note.value.trim());
-          writeValue(findRow(row), version, field, value);
+          const value = await retryField({
+            post, rowId: row, network: r.network, version, field,
+            currentValue: ta.value, note: note.value.trim(), sharedIds: shared.map((o) => o.id),
+          });
+          for (const o of [r, ...shared]) writeValue(o, version, field, value);
           ta.value = value;
+          for (const o of shared) {
+            const other = $(`.hl-input[data-row="${o.id}"][data-version="${version}"][data-field="${field}"]`);
+            if (other) other.value = value;
+          }
           refreshHighlights();
           box.hidden = true;
           note.value = "";
           $(`[aria-controls="${box.id}"]`).setAttribute("aria-expanded", "false");
           ta.focus();
-          say("השדה נכתב מחדש.");
+          say(shared.length ? "השדה נכתב מחדש בכל הרשתות עם אותה גרסה." : "השדה נכתב מחדש.");
         } catch (error) {
-          err.textContent = `${error.message} השדה לא השתנה.`;
+          // partial: השורה הזו כבר נשמרה, ולכן אי אפשר לומר שהשדה לא השתנה
+          err.textContent = error.partial ? error.message : `${error.message} השדה לא השתנה.`;
         } finally {
-          btn.disabled = false;
+          aiButtons.forEach((b) => { b.disabled = false; });
+          runBtn.disabled = !rows.length || !prompt.value.trim();
           btn.textContent = "כתוב מחדש";
         }
       }),
