@@ -13,8 +13,8 @@ export const SUPABASE_ANON_KEY = "sb_publishable_5ReylG3zISE0VOCV9avYsw_VjbBnOn3
 export const FUNCTION_URL = "https://fnh-app.netlify.app/api/generate";
 
 // המספר הבא אחרי הפוסט האחרון שקיים ביום המעבר. משמש רק כשהטבלה ריקה.
-// הנחה: 0057, כמו הפוסט הראשון בנתוני הדוגמה. יוסי יעדכן לפני המעבר.
-export const START_POST_NUMBER = "0057";
+// החלטה של יוסי (4.12.2026): הפוסט האחרון שפורסם לפני המעבר הוא 0050, ולכן מתחילים ב-0051.
+export const START_POST_NUMBER = "0051";
 
 // שם ואווטאר לכל תפקיד (ARCHITECTURE סעיף 7). בלי מיילים, כי הריפו ציבורי.
 // האווטארים הם עותקים של 160 פיקסל מתוך yossi.png ו-sarit.png: חדים ברטינה עד 80 פיקסל, וקלים לטעינה.
