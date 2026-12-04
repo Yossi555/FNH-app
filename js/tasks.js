@@ -232,6 +232,7 @@ export function openNewCycle(posts) {
       const value = form.elements.cycle.value.trim();
       if (!/^\d{3}$/.test(value)) {
         $("#cycle-field", form).classList.add("is-error");
+        form.elements.cycle.setAttribute("aria-invalid", "true");
         $("#cycle-err", form).textContent = "מספר המחזור צריך להיות בן שלוש ספרות.";
         form.elements.cycle.focus();
         return false;

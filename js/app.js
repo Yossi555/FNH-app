@@ -89,8 +89,9 @@ function renderLogin() {
           <label for="pw" class="sr-only">סיסמה</label>
           <div class="input-wrap">
             ${icon("lock")}
-            <input class="input" id="pw" type="password" placeholder="סיסמה" autocomplete="current-password" aria-describedby="pw-err">
+            <input class="input" id="pw" type="password" placeholder="סיסמה" dir="ltr" autocomplete="current-password" aria-describedby="pw-err">
             <span class="err-icon" hidden>${icon("alert")}</span>
+            <button type="button" class="pw-toggle" id="pw-toggle" aria-label="הצגת הסיסמה" aria-pressed="false" aria-controls="pw">${icon("eye")}</button>
           </div>
           <p class="field-error" id="pw-err" role="alert"></p>
         </div>
@@ -120,6 +121,15 @@ function renderLogin() {
     }),
   );
   pw.addEventListener("input", () => showError(""));
+
+  // העין: מחליפה בין נקודות לטקסט רגיל. המיקוד נשאר על הכפתור
+  const toggle = $("#pw-toggle");
+  toggle.addEventListener("click", () => {
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    toggle.setAttribute("aria-pressed", String(show));
+    toggle.innerHTML = icon(show ? "eye-off" : "eye");
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

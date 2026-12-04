@@ -38,6 +38,9 @@ const PATHS = {
   move: '<path d="M7 7h12"/><path d="M15 3l4 4-4 4"/><path d="M17 17H5"/><path d="M9 13l-4 4 4 4"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
   logout: '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
+  // עין: הצגת הסיסמה. עין עם קו: הסתרה
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  "eye-off": '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',
 };
 
 export function icon(name, cls = "icon") {
@@ -95,8 +98,9 @@ export function shortDate(date) {
 // ===== חלון =====
 // חלון במרכז המסך, מעל שכבה כהה. נסגר ב-X, ב-Esc, בלחיצה על הרקע או ב"ביטול".
 // onSubmit מקבל את הטופס. אם הוא מחזיר false, החלון נשאר פתוח (למשל כשיש שגיאה).
+// focusCancel: המיקוד מתחיל ב"ביטול", בחלון אישור שבו Enter בטעות יעשה נזק.
 
-export function openModal({ title, body, primary, primaryClass = "btn-primary", secondary = "ביטול", onSubmit }) {
+export function openModal({ title, body, primary, primaryClass = "btn-primary", secondary = "ביטול", onSubmit, focusCancel = false }) {
   const opener = document.activeElement;
   const overlay = document.createElement("div");
   overlay.className = "overlay";
@@ -106,7 +110,7 @@ export function openModal({ title, body, primary, primaryClass = "btn-primary", 
         <h2 class="h3" id="modal-title">${esc(title)}</h2>
         <button type="button" class="icon-btn modal-x" aria-label="סגירה">${icon("close")}</button>
       </div>
-      <div class="modal-body">${body}</div>
+      <div class="modal-body" id="modal-body">${body}</div>
       <div class="modal-actions">
         <button type="submit" class="btn ${primaryClass}">${esc(primary)}</button>
         <button type="button" class="btn btn-secondary modal-cancel">${esc(secondary)}</button>
@@ -142,7 +146,10 @@ export function openModal({ title, body, primary, primaryClass = "btn-primary", 
     if (!keepOpen) close();
   });
 
-  ($("input, select, textarea", form) || $('[type="submit"]', form)).focus();
+  // בחלון בלי שדות, קורא מסך מקריא את ההסבר יחד עם הכותרת
+  const fields = $("input, select, textarea", form);
+  if (!fields) form.setAttribute("aria-describedby", "modal-body");
+  (focusCancel ? $(".modal-cancel", form) : fields || $('[type="submit"]', form)).focus();
   return { form, close };
 }
 

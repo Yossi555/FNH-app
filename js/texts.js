@@ -672,6 +672,8 @@ export async function postScreen(number, user) {
         body: `<p>התיקונים שלך יימחקו. להמשיך?</p>`,
         primary: "להמשיך",
         primaryClass: "btn-alert",
+        // המיקוד מתחיל ב"ביטול", כדי ש-Enter לא ימחק בטעות את התיקונים (בדיקת נגישות)
+        focusCancel: true,
         onSubmit: () => { start(); },
       });
     });

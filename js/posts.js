@@ -512,6 +512,7 @@ export async function cycleScreen(cycle, user) {
         body: `<p>${waiting.length === 1 ? "פוסט אחד עוד לא אושר" : `${waiting.length} פוסטים עוד לא אושרו`}:
                ${waiting.map((p) => `<b><bdi>${p.post_number}</bdi></b>`).join(", ")}. לסיים בכל זאת?</p>`,
         primary: "לסיים",
+        focusCancel: true,
         onSubmit: () => { done(); },
       });
     });
@@ -536,6 +537,7 @@ export function readOwnerFields(form) {
   };
   for (const key of ["name", "yt"]) {
     $(`#${key}-field`, form).classList.toggle("is-error", !!errors[key]);
+    $(`#${key}-field .input`, form).setAttribute("aria-invalid", errors[key] ? "true" : "false");
     $(`#${key}-err`, form).textContent = errors[key];
   }
   if (errors.name) { el.video_name.focus(); return null; }
@@ -684,7 +686,7 @@ async function openMovePost(post) {
 // ===== חלון: מחיקת פוסט (DESIGN, מסך 3א) =====
 
 function openDeletePost(post) {
-  const { form } = openModal({
+  openModal({
     title: `למחוק את פוסט ${post.post_number}?`,
     primary: "מחיקה",
     primaryClass: "btn-alert",
@@ -694,7 +696,7 @@ function openDeletePost(post) {
       setFlash([{ kind: "ok", html: `הפוסט <b dir="ltr">${post.post_number}</b> נמחק` }]);
       rerender();
     },
+    // הנחה: המיקוד מתחיל ב"ביטול", כדי ש-Enter לא ימחק בטעות
+    focusCancel: true,
   });
-  // הנחה: המיקוד מתחיל ב"ביטול", כדי ש-Enter לא ימחק בטעות
-  $(".modal-cancel", form).focus();
 }
