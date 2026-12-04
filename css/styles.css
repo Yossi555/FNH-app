@@ -633,6 +633,9 @@ body[data-bg] .topbar .link-btn { color: var(--text); }
 .card:not(.ai-loading), .tbl, .modal, .login-card, .sidebar, .menu, .empty-state, .float-card {
   background-image: var(--tex-surface); background-size: 256px;
 }
+/* הכרטיס האפור "שרית - כתיבת מלל" אצל יוסי בטלפון נשאר בלי מרקם, כמו השורה בטבלה.
+   עם המרקם הטקסט #6C5546 יורד לניגודיות 4.3 (בדיקת נגישות) */
+.task-card.is-waiting { background-image: none; }
 .input, .select, .textarea, .hl-wrap {
   background-image: var(--tex-field); background-size: 256px;
 }
