@@ -5,6 +5,7 @@
 //   #/tasks          המשימות שלי
 //   #/cycle/003      משימה בודדת: רשימת המחזור
 //   #/post/0059      משימה בודדת: פוסט
+//   #/links          לינקים: דפי נחיתה ולינקים קבועים (MVP שלב 9)
 // כתובת לא מוכרת מחזירה ל-#/tasks (מסך הבית מ-Milestone 6)
 
 import { USE_MOCK } from "./config.js";
@@ -15,6 +16,7 @@ import { dashboardScreen } from "./dashboard.js";
 import { tasksScreen } from "./tasks.js";
 import { cycleScreen } from "./posts.js";
 import { postScreen } from "./texts.js";
+import { linksScreen } from "./links.js";
 import { modelPicker, bindModelPickers, loadModelChoice, forgetModelChoice } from "./models.js";
 
 const app = document.getElementById("app");
@@ -150,7 +152,7 @@ function renderLogin() {
 // ===== המעטפת: תפריט צד, פס עליון, וכותרת בטלפון =====
 
 // הפריטים בתפריט הצד ובתפריט ההמבורגר. הפריט הפעיל מסומן ב-aria-current
-const NAV = [["dashboard", "home", "לוח בקרה"], ["tasks", "checkbox", "המשימות שלי"]];
+const NAV = [["dashboard", "home", "לוח בקרה"], ["tasks", "checkbox", "המשימות שלי"], ["links", "link", "לינקים"]];
 
 function navLinks() {
   const current = parseRoute().name;
@@ -276,6 +278,9 @@ const SCREENS = {
 
   // מסך הפוסט: ליוסי מ-Milestone 3, ולשרית, עם ה-AI, מ-Milestone 4
   post: (param, user) => postScreen(param, user),
+
+  // דפי הנחיתה והלינקים הקבועים, לשני המשתמשים (MVP שלב 9, 4.12.2026)
+  links: () => linksScreen(),
 };
 
 // מסך זמני, עד שהמסך עובר ל-Supabase (Milestones 3 ו-4. החלטה של יוסי ב-Milestone 2)

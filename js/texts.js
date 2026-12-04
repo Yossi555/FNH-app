@@ -305,7 +305,7 @@ function detailsCard(post, isOwner, links, canRun) {
     : `<label for="landing">דף נחיתה</label>
        <select class="select" id="landing" name="landing_page">
          <option value="">בחר דף נחיתה</option>
-         ${variableLinks(links).map((l) => `
+         ${variableLinks(links, post.landing_page).map((l) => `
            <option value="${esc(l.id)}" ${l.id === post.landing_page ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
        </select>`;
 

@@ -16,7 +16,7 @@ create table posts (
   editing_done     boolean not null default false,                      -- יוסי לחץ "סיימתי"
   editing_done_at  timestamptz,                                         -- זמן הלחיצה
   prompt           text,                                                -- ההנחיה של שרית
-  landing_page     text,                                                -- id של לינק משתנה מ-links.json
+  landing_page     text,                                                -- id של דף נחיתה בטבלה links (supabase/links.sql)
   status           text check (status in ('draft', 'approved')),        -- null פירושו ריק
   approved_at      timestamptz,                                         -- זמן האישור האחרון
   text_done        boolean not null default false,                      -- שרית לחצה "סיימתי"
