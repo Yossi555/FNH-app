@@ -152,12 +152,21 @@ export async function finishEditing(cycle) {
   return createRows(await listCycle(cycle));
 }
 
-// "סיימתי" של שרית: text_done לכל הפוסטים במחזור (אוטומציה 2). יוסי יקבל התראה
+// "סיימתי" של שרית: text_done לכל הפוסטים במחזור (אוטומציה 2). יוסי יקבל התראה.
+// text_done_at (MVP שלב 9, 4.12.2026): זמן הלחיצה, לסוף המדידה (supabase/measure.sql).
+// כמו ב-editing_done_at, הוא מתמלא רק כשהוא עוד ריק, כדי שלחיצה נוספת לא תזיז את המדידה
 export async function finishTexts(cycle) {
+  const now = new Date().toISOString();
   if (USE_MOCK) {
-    for (const p of getDb().posts.filter((p) => p.cycle === cycle)) p.text_done = true;
+    for (const p of getDb().posts.filter((p) => p.cycle === cycle)) {
+      p.text_done = true;
+      if (!p.text_done_at) p.text_done_at = now;
+    }
     return saveDb();
   }
+  const first = await supabase.from("posts").update({ text_done_at: now })
+    .eq("cycle", cycle).is("text_done_at", null);
+  if (first.error) fail("finishTexts", first.error);
   const { error } = await supabase.from("posts").update({ text_done: true }).eq("cycle", cycle);
   if (error) fail("finishTexts", error);
 }

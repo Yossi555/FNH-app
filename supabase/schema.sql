@@ -20,6 +20,7 @@ create table posts (
   status           text check (status in ('draft', 'approved')),        -- null פירושו ריק
   approved_at      timestamptz,                                         -- זמן האישור האחרון
   text_done        boolean not null default false,                      -- שרית לחצה "סיימתי"
+  text_done_at     timestamptz,                                         -- זמן ה"סיימתי" של שרית. למדידה (נוסף ב-4.12.2026, MVP שלב 9)
   finished         boolean not null default false,                      -- "גמור"
   ai_model         text,                                                -- המודל שכתב את הפוסט, מתוך models.mjs (1.12.2026)
   created_at       timestamptz not null default now()
