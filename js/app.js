@@ -216,8 +216,11 @@ function renderShell(user, { title, back, body, onMount, modelBar }) {
   onMount?.();
   // מסך חדש מתחיל מלמעלה
   window.scrollTo(0, 0);
-  // המיקוד עובר לכותרת המסך, כדי שקורא מסך יודיע על המעבר
-  $(".page-title")?.focus({ preventScroll: true });
+  // המיקוד עובר לכותרת המסך, כדי שקורא מסך יודיע על המעבר.
+  // מסך יכול לסמן רכיב אחר עם data-autofocus, למשל פס שגיאה של המודל. אליו גוללים, כדי שגם רואים אותו
+  const autofocus = $("[data-autofocus]");
+  if (autofocus) autofocus.focus();
+  else $(".page-title")?.focus({ preventScroll: true });
 }
 
 function bindShell() {

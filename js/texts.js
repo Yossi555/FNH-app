@@ -457,7 +457,7 @@ function textsBody(rows, networks, post, links, isOwner) {
 
   return `
     ${aiError && !isOwner ? `
-      <div class="banner banner-err ai-error" role="alert">${icon("alert")}
+      <div class="banner banner-err ai-error" role="alert" ${aiError.fresh ? 'tabindex="-1" data-autofocus' : ""}>${icon("alert")}
         <div class="ai-error-text">${esc(aiError.message)}${aiError.partial ? "" : " שום שדה לא השתנה."}</div>
         <button type="button" class="btn btn-secondary" id="ai-retry">${icon("retry")} נסה שוב</button>
       </div>` : ""}
@@ -487,7 +487,7 @@ function textsBody(rows, networks, post, links, isOwner) {
 
 function loadingHtml() {
   return `
-    <div class="card ai-loading" role="status">
+    <div class="card ai-loading" role="status" tabindex="-1">
       <span class="spinner" aria-hidden="true"></span>
       <p><b>יוצרים תוכן עם AI...</b> זה יכול לקחת כמה רגעים</p>
     </div>
@@ -651,13 +651,16 @@ export async function postScreen(number, user) {
       runBtn.disabled = true;
       const textsBodyEl = $("#texts-body");
       textsBodyEl.innerHTML = loadingHtml();
-      textsBodyEl.setAttribute("aria-busy", "true");
+      // הכפתור שנלחץ נעלם או מושבת, ולכן המיקוד עובר להודעת הטעינה, ו-VoiceOver מקריא אותה (בדיקת נגישות).
+      // בלי aria-busy, כדי שקורא המסך לא ידחה את ההודעה עד סוף הטעינה
+      $(".ai-loading", textsBodyEl).focus();
       try {
         await runModel(number);
         aiError = null;
         setFlash([{ kind: "ok", html: "המלל נוצר, והסטטוס עכשיו טיוטה. אפשר לעבור על השדות ולתקן." }]);
       } catch (error) {
-        aiError = { number, message: error.message, partial: Boolean(error.partial) };
+        // fresh: בציור הבא המיקוד עובר לפס השגיאה, ולא לכותרת (בדיקת נגישות)
+        aiError = { number, message: error.message, partial: Boolean(error.partial), fresh: true };
       }
       // אם בזמן הטעינה עברו למסך אחר, לא מציירים מחדש
       if (location.hash === `#/post/${number}`) rerender();
@@ -674,7 +677,8 @@ export async function postScreen(number, user) {
         primaryClass: "btn-alert",
         // המיקוד מתחיל ב"ביטול", כדי ש-Enter לא ימחק בטעות את התיקונים (בדיקת נגישות)
         focusCancel: true,
-        onSubmit: () => { start(); },
+        // start אחרי שהחלון נסגר והחזיר את המיקוד, כדי שהמיקוד יעבור משם להודעת הטעינה (בדיקת נגישות)
+        onSubmit: () => { setTimeout(start); },
       });
     });
 
@@ -720,6 +724,7 @@ export async function postScreen(number, user) {
 
     $$(".rewrite-btn").forEach((btn) =>
       btn.addEventListener("click", async () => {
+        if (btn.getAttribute("aria-disabled") === "true") return;
         const { row, version, field } = btn.dataset;
         const box = btn.closest(".retry-box");
         const note = $("input", box);
@@ -729,10 +734,13 @@ export async function postScreen(number, user) {
         // עריכה אחת לכל אורך: אותה גרסה ברשתות האחרות של הפוסט
         const shared = version ? rows.filter((o) => o.id !== row && o.versions?.[version]) : [];
         // הנחה: בזמן הכתיבה מחדש כל כפתורי המודל מושבתים, כדי ששתי קריאות לא יכתבו לאותן שורות
-        const aiButtons = [runBtn, ...$$(".rewrite-btn")];
+        // הכפתור שנלחץ מסומן aria-disabled ולא disabled, כדי שהמיקוד יישאר עליו (בדיקת נגישות)
+        const aiButtons = [runBtn, ...$$(".rewrite-btn")].filter((b) => b !== btn);
         aiButtons.forEach((b) => { b.disabled = true; });
+        btn.setAttribute("aria-disabled", "true");
         btn.textContent = "כותבים מחדש...";
         err.textContent = "";
+        say("כותבים מחדש את השדה...");
         try {
           const value = await retryField({
             post, rowId: row, network: r.network, version, field,
@@ -755,6 +763,7 @@ export async function postScreen(number, user) {
           err.textContent = error.partial ? error.message : `${error.message} השדה לא השתנה.`;
         } finally {
           aiButtons.forEach((b) => { b.disabled = false; });
+          btn.removeAttribute("aria-disabled");
           runBtn.disabled = !rows.length || !prompt.value.trim();
           btn.textContent = "כתוב מחדש";
         }
@@ -790,6 +799,8 @@ export async function postScreen(number, user) {
     bindTabs();
     if (isOwner) bindOwner();
     else bindEditor();
+    // פס השגיאה מקבל את המיקוד רק בציור הראשון אחרי הכשל
+    if (aiError) aiError.fresh = false;
   }
 
   // modelBar: בטלפון, הפס של בורר המודל מתחת לכותרת. רק במסך הפוסט
