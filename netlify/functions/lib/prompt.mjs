@@ -9,7 +9,7 @@
 // ההוראות למודל באנגלית, כי כל הטקסטים שהוא כותב באנגלית (חוץ מתיאור התמונה הממוזערת).
 //
 // הנחות (Milestone 4, 2.12.2026):
-// - קצב קריינות של 2.5 מילים בשנייה, לפי ההערה של שרית בקובץ האינסטגרם.
+// - קצב דיבור של 2.5 מילים בשנייה, לפי ההערה של שרית בקובץ האינסטגרם. מ-MVP שלב 9 הוא רק תקרה.
 // - החלטה של יוסי: עריכה אחת לכל אורך. אותה עריכה עולה לכל הרשתות שיש להן את האורך הזה, ולכן הטקסט
 //   על המסך והקריינות של גרסה זהים בכל הרשתות. רק הכותרת, התיאור, התגיות וההערה המוצמדת שונים לכל רשת.
 // - הדוגמאות מ-srit-samples הן מהשיטה הקודמת, שבה לכל רשת הייתה עריכה משלה. הן משמשות רק לטון ולאורך.
@@ -19,16 +19,23 @@
 // - הסימון [[LINK:landing]] נכתב בכל רשת שיש לה דף נחיתה, גם בפוסט לא מכירתי, כדי שדף הנחיתה שנבחר
 //   (או שייבחר אחר כך) יופיע תמיד. לכן בדוגמה B נוסף לתיאור בפייסבוק משפט עדין עם הסימון,
 //   שלא היה במקור של שרית.
+//
+// MVP שלב 9 (7.12.2026), לפי קובץ הכללים של שרית והחלטות של יוסי:
+// - נוספו קהל היעד, ארבעה סגנונות פוסט, ואורך לכל שדה בכל רשת (FIELD_SPECS).
+// - הקריינות קצרה יותר ומשאירה מקום לשקט ול-ASMR (VOICEOVER_WORDS).
+// - התיאור בפייסבוק עולה גם לאינסטגרם, שמגביל ל-5 האשטאגים, ולכן יש בו 3-5.
+// - פרקי זמנים ביוטיוב נכתבים רק כשהזמנים מופיעים בהנחיה, כי המודל לא רואה את הסרטון.
+// - הדוגמאות קוצרו כדי שיתאימו לאורכים החדשים, ולדוגמאות של פייסבוק נוספו האשטאגים שלא היו במקור.
 
+// קצב הדיבור: התקרה לסרטון קצר מהרגיל (למשל גרסה ארוכה של 15 שניות)
 const WORDS_PER_SECOND = 2.5;
-// הקריינות יצאה ארוכה מהיעד בגרסאות 30 ו-long (למשל 85 מילים במקום 75), ולכן היעד הוא טווח עם תקרה.
-// הנחה: 85% מהתקרה כגבול תחתון, כדי שהקריינות לא תהיה קצרה מדי
-const MIN_WORDS_RATIO = 0.85;
+// מספר המילים בקריינות, לפי הגרסה. כל גרסה היא עריכה אחת לכל הרשתות, ולכן יש לה טווח אחד
+const VOICEOVER_WORDS = { 10: [10, 15], 15: [25, 38], 30: [30, 45], 60: [35, 55], long: [35, 55] };
 
 // מה כל שדה, במילים שהמודל מבין
 const FIELD_GUIDE = {
   on_screen_text: "Text overlaid on the video. A short hook, at most two short lines, with one or two emoji.",
-  voiceover: "Narration script read aloud over the video. Its length must fit the version length (see the word count).",
+  voiceover: "Narration script read aloud over the video. It does not fill the whole video: see the word range of each version.",
   on_image_text: "Short text overlaid on this Pinterest image (one image per step of the process).",
   description: "The post caption under the video or image.",
   title: "The title.",
@@ -47,15 +54,57 @@ const NETWORK_GUIDE = {
   facebook_groups: "Facebook groups (one image)",
 };
 
+// האורך והמבנה של כל שדה בכל רשת, לפי קובץ הכללים של שרית. בספירת המילים לא נכללים האשטאגים וסימוני לינק
+const VIDEO_TEXT = "one or two lines, 4-7 words each";
+const FIELD_SPECS = {
+  facebook: {
+    on_screen_text: VIDEO_TEXT,
+    description: "45-75 words in 2-3 short paragraphs, warm and personal, with an open question to the audience. The very last line is 3-5 focused hashtags, never more than 5, because the same caption goes to Instagram",
+  },
+  tiktok: {
+    on_screen_text: VIDEO_TEXT,
+    description: "12-25 words, one or two lines, then 6-8 focused hashtags",
+  },
+  youtube_shorts: {
+    on_screen_text: VIDEO_TEXT,
+    title: "40-60 characters including hashtags: #shorts and one or two more",
+    pinned_comment: "15-25 words, one or two sentences that invite replies or gently mention the courses",
+  },
+  youtube: {
+    on_screen_text: "exactly two lines: the opening text (3-6 words), then the ending text (2-5 words)",
+    title: "55-75 characters, clear and informative",
+    description: "100-160 words: an opening paragraph, a studio tip or note that the instruction supports, then the links",
+    tags: "5-7 key phrases",
+    thumbnail_description_he: "what the close-up shows, in Hebrew, and 2-3 big English words in capital letters",
+  },
+  pinterest: {
+    on_image_text: "5-8 words, a clean headline",
+    title: "45-65 characters, descriptive and search-friendly",
+    description: "25-45 words, one short paragraph rich in inspiration and decor keywords",
+    tags: "5-6 keywords",
+  },
+  threads: {
+    description: "25-45 words in 3 short lines with a blank line between them, light and sharp, ending with a short question. No hashtags",
+  },
+  facebook_groups: {
+    description: "40-65 words, one maker talking to other makers: share a technical or personal detail that the instruction supports, then ask a professional question that opens a discussion. Not promotional: no courses, no sales, no hashtags",
+  },
+};
+
 const RULES = `You write social media texts for Fun N' Handy, a small studio that hand-sculpts realistic wax candles (flowers, fruit, gemstones, seasonal pieces) and sells online candle-making courses.
+The audience: women aged 35-65 who love DIY, handmade art and home decor, mostly in the United States.
 
 Rules:
-1. Tone: aesthetic, experiential, artistic, warm and sophisticated.
-2. Not salesy, unless the instruction says otherwise. Focus on curiosity, on sensory details (ASMR, look, texture, scent, glow) and on community engagement, for example a closing question to the audience. When the courses are mentioned, invite gently.
+1. Tone: aesthetic, calming, luxurious, experiential, warm and intriguing. Show, don't tell. Use emoji sparingly.
+2. Post style: the instruction may name one of four styles, in Hebrew or English. If it names none, write in the everyday style. No style is pushy.
+   - Everyday (שוטף): beautiful studio moments, precise details, textures, colors and scent. Spark curiosity.
+   - Holidays and events (חגים): build the seasonal mood, with the candles as part of it.
+   - Sales (מכירתי): a natural, never aggressive invitation to the online courses, to learn the techniques step by step.
+   - Organic (אורגני): start a conversation with open questions about design, scents and colors, or a professional question to makers.
 3. Language: every text is in English, for an American audience. The only exception is thumbnail_description_he, which is in Hebrew.
-4. Voiceover: fits the length of its version, at ${WORDS_PER_SECOND} spoken words per second of video. Each version gives a word range: stay inside it and never go over the maximum, because a longer voiceover does not fit the video. Count the words before you answer. Write it to be read aloud: no emoji, no hashtags.
-5. Each network has its own voice, as in the examples: TikTok captions are short with hashtags at the end; Facebook captions are a few short paragraphs; YouTube descriptions are longer and structured; Pinterest titles and descriptions are search-friendly.
-6. Write only what the instruction and the video name support. Do not invent facts, prices, dates or offers.
+4. Voiceover: short on purpose. It leaves room for quiet moments and the natural ASMR sound. Each version gives a word range: stay inside it and never go over the maximum. Write it to be read aloud: no emoji, no hashtags.
+5. Each network has its own voice and each field has its own length, given in the task. Stay inside every range and count before you answer. Hashtags and link markers do not count as words.
+6. Write only what the instruction and the video name support. Do not invent facts, tips, prices, dates or offers. You cannot see the video, so write YouTube chapters only if the instruction gives their times.
 7. One edit per length: each video length is a single edit, and the same edit is uploaded to every network that uses that length (for example, the 15-second edit goes to Facebook, TikTok and YouTube Shorts). The on-screen text and the voiceover are burned into the video, so for a given version they must be identical, word for word, in every network where that version appears. Write them once and repeat them. Only the texts outside the video (title, description, tags, pinned comment) are written separately for each network.`;
 
 const LINK_RULES = `Links:
@@ -67,7 +116,7 @@ const LINK_RULES = `Links:
 
 // שתי דוגמאות אמיתיות של שרית. 014 מזמין לקורס, 018 הוא רגע מהסטודיו בלי מכירה
 const EXAMPLES = `Examples of the studio's real posts, written before the studio moved to one edit per length.
-Use them for the voice and the length of each field; do not copy their sentences.
+Use them for the voice; do not copy their sentences. The lengths given in the task come first.
 
 === Example A: a post that invites to the courses ===
 Video: Pomegranate. Shows: hand-embedding wax seeds into a realistic pomegranate candle. The instruction asked to invite to the courses.
@@ -75,31 +124,31 @@ Video: Pomegranate. Shows: hand-embedding wax seeds into a realistic pomegranate
 Video edits (each edit is written once and used as is on every network that has its length):
 [edit 10]
 on_screen_text: Handmade gifts that amaze everyone! 🍎✨
-voiceover: Nothing beats the reaction when people realize this pomegranate is actually a wax candle! Learn all our secrets in our bio link.
+voiceover: Nothing beats the reaction when people realize this pomegranate is actually a wax candle!
 [edit 15]
 on_screen_text: Handmade gifts that amaze everyone! 🍎✨
-voiceover: There's no better feeling than gifting something you made with your own hands, especially when no one believes it's actually a candle! Embedding these handcrafted wax seeds creates a hyper-realistic pomegranate that leaves everyone speechless. Want to master every step, technique, and material secret? Tap the link in our bio to explore our courses!
+voiceover: There's no better feeling than gifting something you made with your own hands, especially when no one believes it's actually a candle! Tap the link in our bio to explore our courses!
 [edit 60, horizontal, YouTube only]
 on_screen_text: Hyper-Realistic Pomegranate Candle
-Learn all steps & secrets - link in description.
-voiceover: Welcome back! Today we're showing you a key step in creating one of our most mind-blowing designs: the hyper-realistic pomegranate candle. By hand-embedding individually sculpted wax seeds into the reddish wax body, we achieve a texture and finish that leaves everyone doing a double-take. Making gifts that bring this much amazement is pure joy. If you want to learn the full step-by-step process, color secrets, and direct global supplier links, check the description below to explore our courses!
+Learn all steps & secrets
+voiceover: Welcome back! Today we're showing you a key step in creating one of our most mind-blowing designs: the hyper-realistic pomegranate candle. If you want to learn the full step-by-step process, color secrets, and direct global supplier links, check the description below to explore our courses!
 
 Network texts:
 [facebook] description:
 The best gifts are the ones people can't believe you made yourself! 🍎✨🕯️
 When you give someone a handcrafted pomegranate candle with real-looking wax seeds embedded inside, the reaction is always pure astonishment. No one believes it's actually made of wax!
-Want to learn how to master hyper-realistic candle sculpting from scratch?
-In our Fun N' Handy digital academy courses, we break down every single step: full video lessons, color recipes, wick rules, and direct supplier links for all materials.
+Who would you surprise with one? 👇
 Ready to create unforgettable gifts? Click here to explore our courses:
 [[LINK:landing]]
+#candlemaking #pomegranate #handmadegifts #waxart
 
 [tiktok] description:
-Is it a real pomegranate or a candle?! 🍎✨ The reaction when gifting this is priceless! Learn the full step-by-step process, techniques, and supplier links in our candle courses! Link in bio ✨ #candlemaking #pomegranate #satisfying #crafttok #asmr #fyp #uniquegifts #waxart
+Is it a real pomegranate or a candle?! 🍎✨ The reaction when gifting this is priceless! Learn the full process in our courses, link in bio ✨ #candlemaking #pomegranate #satisfying #crafttok #asmr #fyp #uniquegifts #waxart
 
-[youtube_shorts] title: Hyper-Realistic Pomegranate Candle (Wax Seeds!) 🍎✨ #shorts #diy
+[youtube_shorts] title: Hyper-Realistic Pomegranate Candle 🍎✨ #shorts #diy
 [youtube_shorts] pinned_comment: Ready to make hyper-realistic candles that amaze everyone? Our step-by-step courses and supplier links are waiting for you.
 
-[youtube] title: DIY Hyper-Realistic Pomegranate Candle: Hand-Embedding Wax Seeds Tutorial Preview
+[youtube] title: DIY Hyper-Realistic Pomegranate Candle: Hand-Embedding Wax Seeds
 [youtube] description:
 Watch how we hand-embed realistic wax seeds into a reddish pomegranate candle for the ultimate mind-blowing handmade gift!
 
@@ -117,9 +166,9 @@ Follow us for more craft inspiration:
 [[LINK:yt_fixed_2]]
 [[LINK:yt_fixed_3]]
 [youtube] tags: Pomegranate Candle, Hyper Realistic Candle, Fruit Candle DIY, Fun N' Handy, Handcrafted Gifts, Candle Masterclass, Wax Seeds Tutorial
-[youtube] thumbnail_description_he: צילום תקריב של שיבוץ גרעיני השעווה ברימון. טקסט גדול על התמונה: "NOT A REAL FRUIT! 🍎🤯"
+[youtube] thumbnail_description_he: צילום תקריב של שיבוץ גרעיני השעווה ברימון. טקסט גדול על התמונה: "NOT REAL FRUIT! 🍎🤯"
 
-[pinterest] title: DIY Pomegranate Candle: Embedding Wax Seeds for a Realistic Look 🍎✨
+[pinterest] title: DIY Pomegranate Candle: Embedding Realistic Wax Seeds 🍎✨
 [pinterest] description: Watch the satisfying process of hand-embedding wax seeds into a reddish pomegranate candle! Discover how to make hyper-realistic candles step-by-step, plus material secrets and supplier links inside our online courses.
 [pinterest] tags: Pomegranate Candle, Hyper Realistic DIY, Handcrafted Gifts, Candle Making Secrets, Wax Art, Creative DIY
 
@@ -141,14 +190,15 @@ voiceover: First, we shape the hollow wax pomegranate shell, and then we embed t
 Network texts:
 [facebook] description:
 A peaceful studio transformation today 🍎✨🔴
-Creating a hollow wax shell and carefully arranging ruby wax seeds inside. There's something deeply meditative about watching an empty wax form come to life with rich textures and deep reddish tones.
+There's something deeply meditative about watching an empty wax form come to life with rich textures and deep reddish tones.
 What's your favorite kind of detail in studio work - smooth surfaces or intricate textures? Let us know below! 👇
 If you'd like to try it yourself, our courses are here:
 [[LINK:landing]]
+#candlemaking #waxart #pomegranate #studiolife
 
 [tiktok] description: Shaping a wax pomegranate shell and filling it with ruby wax seeds 🍎✨ Would you burn this or keep it on display? #candlemaking #satisfying #pomegranate #waxart #asmr #crafttok #fyp #diydecor
 
-[youtube_shorts] title: Building a Realistic Pomegranate Candle! 🍎✨ #shorts #satisfying
+[youtube_shorts] title: Realistic Pomegranate Candle! 🍎✨ #shorts #satisfying
 [youtube_shorts] pinned_comment: What's your favorite fruit design to see made out of wax - pomegranates, lemons, or figs? Tell us below! 👇
 
 [youtube] title: Satisfying Pomegranate Candle Shell & Seed Assembly | Studio ASMR
@@ -164,19 +214,31 @@ function versionSeconds(version, ytLongSeconds) {
   return /^\d+$/.test(version) ? Number(version) : null;
 }
 
+// טווח המילים של הקריינות. בסרטון קצר מהרגיל התקרה היא מה שאפשר להקריא בזמן הזה
+function voiceoverRange(version, secs) {
+  const [min, max] = VOICEOVER_WORDS[version];
+  const cap = Math.min(max, Math.round(secs * WORDS_PER_SECOND));
+  // הנחה: כשהתקרה יורדת, הגבול התחתון הוא לכל היותר 85% ממנה, כדי שיישאר טווח
+  const low = Math.min(min, Math.round(cap * 0.85));
+  return `${low}-${cap} words, never more than ${cap}`;
+}
+
 function describeTarget(t, ytLongSeconds) {
   const lines = [`- ${t.network}: ${NETWORK_GUIDE[t.network]}`];
   for (const v of t.versions) {
     const secs = versionSeconds(v, ytLongSeconds);
     if (secs) {
-      const max = Math.round(secs * WORDS_PER_SECOND);
-      const min = Math.round(max * MIN_WORDS_RATIO);
-      lines.push(`  - version "${v}": a ${secs}-second video. Fields: ${t.version_fields.join(", ")}. Voiceover: ${min}-${max} words, never more than ${max}.`);
+      const words = t.version_fields.includes("voiceover") ? ` Voiceover: ${voiceoverRange(v, secs)}.` : "";
+      lines.push(`  - version "${v}": a ${secs}-second video. Fields: ${t.version_fields.join(", ")}.${words}`);
     } else {
       lines.push(`  - version "${v}": image ${v.slice(3)} of ${t.versions.length}. Fields: ${t.version_fields.join(", ")}.`);
     }
   }
   if (t.fields.length) lines.push(`  - fields for the whole network: ${t.fields.join(", ")}`);
+  for (const f of [...t.version_fields, ...t.fields]) {
+    const spec = FIELD_SPECS[t.network][f];
+    if (spec) lines.push(`  - ${f} length: ${spec}.`);
+  }
   lines.push(`  - link ids: ${t.link_ids.length ? t.link_ids.join(", ") : "none"}`);
   return lines.join("\n");
 }
@@ -239,9 +301,7 @@ function describeField(req) {
     if (secs) {
       lines.push(`Field: ${req.field} of version "${req.version}", a ${secs}-second video. ${FIELD_GUIDE[req.field]}`);
       if (req.field === "voiceover") {
-        const max = Math.round(secs * WORDS_PER_SECOND);
-        const min = Math.round(max * MIN_WORDS_RATIO);
-        lines.push(`Voiceover length: ${min}-${max} words, never more than ${max}.`);
+        lines.push(`Voiceover length: ${voiceoverRange(req.version, secs)}.`);
       }
       // עריכה אחת לכל אורך: הטקסט הזה עולה לכל הרשתות שיש להן את האורך הזה
       lines.push(`This version is one edit uploaded as is to every network that uses a ${secs}-second video, so write it to fit all of them, not only ${req.network}.`);
@@ -249,6 +309,8 @@ function describeField(req) {
       lines.push(`Field: ${req.field} of image ${req.version.slice(3)}. ${FIELD_GUIDE[req.field]}`);
     }
   }
+  const spec = FIELD_SPECS[req.network][req.field];
+  if (spec) lines.push(`Length of this field: ${spec}. If the writer's note asks for a different length or structure, follow the note.`);
   lines.push(`Link ids for this field: ${req.link_ids.length ? req.link_ids.join(", ") : "none (write no link markers)"}`);
   return lines.join("\n");
 }
@@ -257,7 +319,7 @@ function describeField(req) {
 export function buildFieldPrompt(req) {
   const note = req.note
     ? `The writer's note about what to change (it may be in Hebrew or English; follow it):\n"""\n${req.note}\n"""`
-    : "The writer gave no note: write a fresh alternative of the same length and in the same voice.";
+    : "The writer gave no note: write a fresh alternative in the same voice, within the length given above.";
   const instruction = req.prompt
     ? `The writer's instruction for the whole post (it may be in Hebrew or English):\n"""\n${req.prompt}\n"""`
     : "The writer's instruction for the whole post is empty.";
