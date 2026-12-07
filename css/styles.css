@@ -713,6 +713,18 @@ body[data-bg] .topbar .link-btn { color: var(--text); }
 .done-side h2 { font-size: 26px; }
 /* שדה ריק עם dir="auto" נחשב שמאל לימין, ולכן טקסט הרקע בעברית מקבל כיוון מפורש */
 .done-side .input:placeholder-shown { direction: rtl; }
+/* ה-X תמיד בצד שמאל, והטקסט תמיד מתחיל מימין, גם כשהוא באנגלית. כך הם לא נפגשים */
+.search-wrap { position: relative; }
+.search-wrap .input { padding-inline: 14px 52px; }
+.search-wrap .input:dir(ltr):not(:placeholder-shown) { text-align: end; padding-inline: 52px 14px; }
+/* ה-X של הדפדפן מופיע רק בחלק מהמכשירים, ולכן יש אחד משלנו */
+.search-wrap .input::-webkit-search-cancel-button { display: none; }
+.search-clear {
+  position: absolute; inset-inline-end: 2px; inset-block-start: 2px; width: 44px; height: 44px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 0; border-radius: var(--r-ctl); background: none; color: var(--text-head);
+}
+.search-clear:hover { background: var(--tex-hover); }
 .wheel { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
 .wheel-btn {
   width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; cursor: pointer;

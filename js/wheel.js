@@ -46,8 +46,11 @@ export function doneCyclesHtml(cycles, posts) {
       <div class="done-row">
         <div class="done-side">
           <h2 id="done-title">מחזורים שהושלמו (${cycles.length})</h2>
-          <input class="input" id="done-search" type="search" dir="auto" autocomplete="off"
-            aria-label="חיפוש פוסט לפי שם או מספר, במחזורים שהושלמו" placeholder="חיפוש פוסט לפי שם או מספר">
+          <div class="search-wrap">
+            <input class="input" id="done-search" type="search" dir="auto" autocomplete="off"
+              aria-label="חיפוש פוסט לפי שם או מספר, במחזורים שהושלמו" placeholder="חיפוש פוסט לפי שם או מספר">
+            <button type="button" class="search-clear" id="search-clear" aria-label="ניקוי החיפוש" hidden>${icon("close")}</button>
+          </div>
         </div>
         <div class="wheel" role="group" aria-label="בחירת מחזור שהושלם">
           ${arrows ? `<button class="wheel-btn" data-step="-1" aria-label="למחזור חדש יותר">${icon("back")}</button>` : ""}
@@ -85,11 +88,27 @@ export function mountDoneCycles(posts) {
 }
 
 function mountSearch(posts) {
-  $("#done-search").addEventListener("input", (e) => {
-    const q = e.target.value.trim().toLowerCase();
+  const input = $("#done-search");
+  const clearBtn = $("#search-clear");
+  function search() {
+    const q = input.value.trim().toLowerCase();
+    clearBtn.hidden = !input.value;
     const hits = posts.filter((p) => (p.video_name || "").toLowerCase().includes(q) || p.post_number.includes(q));
     $("#done-hits").innerHTML = q ? hitsHtml(hits) : "";
     $("#hits-status").textContent = !q ? "" : hits.length ? `נמצאו ${hits.length} פוסטים` : "לא נמצא פוסט כזה";
+  }
+  // המיקוד חוזר לשדה, כדי שהמקלדת בטלפון תישאר פתוחה לחיפוש הבא
+  function clear() {
+    input.value = "";
+    search();
+    input.focus();
+  }
+  input.addEventListener("input", search);
+  clearBtn.addEventListener("click", clear);
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !input.value) return;
+    e.preventDefault();
+    clear();
   });
 }
 
