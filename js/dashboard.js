@@ -5,6 +5,7 @@
 import { DUE_DAYS } from "./config.js";
 import { listPosts, LENGTHS } from "./posts.js";
 import { openNewCycle } from "./tasks.js";
+import { doneCyclesHtml, mountDoneCycles } from "./wheel.js";
 import { avatar, shortDate, esc, PEOPLE, $$ } from "./ui.js";
 
 const STAGE_LABELS = { edit: "עריכה והזנה", text: "כתיבת מלל", complete: "השלמת גרסאות", done: "הושלם" };
@@ -79,14 +80,12 @@ export function stageDot(stage) {
 // ===== המסך =====
 
 function cardHtml(c) {
-  // הנחה: במחזור שהושלם אין אצל מי, ולכן במקום האווטאר מוצג סימן ✓
-  const who = c.who ? avatar(c.who, 80) : `<span class="fc-done" aria-hidden="true">✓</span>`;
   return `
     <li>
       <a class="float-card stage-${c.stage}" href="#/cycle/${c.cycle}">
         <span class="fc-head">
           <span class="fc-num"><span class="sr-only">מחזור </span><span dir="ltr">${c.cycle}</span></span>
-          ${who}
+          ${avatar(c.who, 80)}
         </span>
         <span class="fc-stage">${stageText(c)}</span>
         <span class="fc-line">${c.line}</span>
@@ -105,6 +104,11 @@ export async function dashboardScreen(user) {
     loadError = err.message;
   }
   const cycles = computeCycles(posts);
+  // כרטיסים גדולים רק למחזורים פעילים. מחזור שהושלם יורד לבד לקרוסלה שלמטה (wheel.js),
+  // וחוזר למעלה אם מבטלים בו "גמור"
+  const active = cycles.filter((c) => c.stage !== "done");
+  const done = cycles.filter((c) => c.stage === "done").map((c) => c.cycle);
+  const donePosts = posts.filter((p) => done.includes(p.cycle));
   // "+ מחזור חדש": ליוסי בלבד (חזר ב-Milestone 3)
   const isOwner = user.role === "owner";
 
@@ -120,11 +124,15 @@ export async function dashboardScreen(user) {
     ${loadError
       ? `<div class="banner banner-err" role="alert">${esc(loadError)}</div>`
       : cycles.length
-      ? `<ul class="plain-list float-grid" aria-label="מחזורים">${cycles.map(cardHtml).join("")}</ul>`
+      ? `${active.length
+          ? `<ul class="plain-list float-grid" aria-label="מחזורים פעילים">${active.map(cardHtml).join("")}</ul>`
+          : `<p class="empty-state">אין מחזור פעיל כרגע. כשיוסי יפתח מחזור, הוא יופיע כאן.</p>`}
+        ${doneCyclesHtml(done, donePosts)}`
       : `<p class="empty-state">עוד אין מחזורים. כשיוסי יפתח מחזור, הוא יופיע כאן.</p>`}`;
 
   function onMount() {
     $$("#new-cycle").forEach((b) => b.addEventListener("click", () => openNewCycle(posts)));
+    mountDoneCycles(donePosts);
   }
 
   return { title: "לוח בקרה", back: null, body, onMount };
