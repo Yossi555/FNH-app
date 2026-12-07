@@ -32,6 +32,8 @@
 //   ולדוגמה B נוסף תיאור. התוספות נכתבו לפרומפט ואינן מהמקור של שרית.
 // - נאסרו במפורש פרטים טכניים, תוכן קורסים ונר דולק שלא מופיעים בהנחיה. בדוגמה A נכתב שתוכן הקורסים
 //   הגיע מההנחיה, כדי שהמודל לא יעתיק אותו לפוסטים אחרים.
+// - הערת הסטודיו בדוגמה A מדברת רק על הרימון, ונאסר להעתיק משפטים מהדוגמאות, כי Claude העתיק
+//   הערה כללית יותר לכל תיאורי היוטיוב.
 
 // קצב הדיבור: התקרה לסרטון קצר מהרגיל (למשל גרסה ארוכה של 15 שניות)
 const WORDS_PER_SECOND = 2.5;
@@ -127,7 +129,8 @@ const LINK_RULES = `Links:
 
 // שתי דוגמאות אמיתיות של שרית. 014 מזמין לקורס, 018 הוא רגע מהסטודיו בלי מכירה
 const EXAMPLES = `Examples of the studio's real posts, written before the studio moved to one edit per length.
-Use them for the voice; do not copy their sentences. The lengths given in the task come first.
+Use them for the voice only. Do not reuse their sentences, not even with the flower or fruit swapped. In particular, write the opening line, the studio note and the question fresh for this video, from what its own instruction shows. Only the short lead-in lines before links may repeat.
+The lengths given in the task come first.
 
 === Example A: a post that invites to the courses ===
 Video: Pomegranate. Shows: hand-embedding wax seeds into a realistic pomegranate candle. The instruction asked to invite to the courses, and listed what they include: step-by-step videos, color formulas, temperature guidelines, supplier links and wick guidelines.
@@ -163,7 +166,7 @@ Is it a real pomegranate or a candle?! 🍎✨ The reaction when gifting this is
 [youtube] description:
 Watch how we hand-embed realistic wax seeds into a reddish pomegranate candle for the ultimate mind-blowing handmade gift! Seed after seed, the open fruit fills with deep red color, until it is hard to believe that it is made of wax.
 
-Studio note: this is the part we love most. Every seed is placed by hand, so no two pomegranates ever look quite the same.
+Studio note: look closely at the seeds. They sit tightly side by side like tiny red gems, and each one was pressed into the fruit by hand.
 
 Who would you surprise with a candle like this one? Tell us in the comments!
 
