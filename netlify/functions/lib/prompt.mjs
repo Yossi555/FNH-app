@@ -26,6 +26,12 @@
 // - התיאור בפייסבוק עולה גם לאינסטגרם, שמגביל ל-5 האשטאגים, ולכן יש בו 3-5.
 // - פרקי זמנים ביוטיוב נכתבים רק כשהזמנים מופיעים בהנחיה, כי המודל לא רואה את הסרטון.
 // - הדוגמאות קוצרו כדי שיתאימו לאורכים החדשים, ולדוגמאות של פייסבוק נוספו האשטאגים שלא היו במקור.
+//
+// תיקון אחרי בדיקה של פלט אמיתי (7.12.2026):
+// - תיאור היוטיוב יצא קצר מ-100 מילים, ולכן נוסף לו מבנה עם אורך לכל חלק. התיאור בדוגמה A הוארך,
+//   ולדוגמה B נוסף תיאור. התוספות נכתבו לפרומפט ואינן מהמקור של שרית.
+// - נאסרו במפורש פרטים טכניים, תוכן קורסים ונר דולק שלא מופיעים בהנחיה. בדוגמה A נכתב שתוכן הקורסים
+//   הגיע מההנחיה, כדי שהמודל לא יעתיק אותו לפוסטים אחרים.
 
 // קצב הדיבור: התקרה לסרטון קצר מהרגיל (למשל גרסה ארוכה של 15 שניות)
 const WORDS_PER_SECOND = 2.5;
@@ -73,7 +79,7 @@ const FIELD_SPECS = {
   youtube: {
     on_screen_text: "exactly two lines: the opening text (3-6 words), then the ending text (2-5 words)",
     title: "55-75 characters, clear and informative",
-    description: "100-160 words: an opening paragraph, a studio tip or note that the instruction supports, then the links",
+    description: "100-160 words, never under 100. Aim for about 120: an opening paragraph about what the viewer sees (40-55 words), a studio note that stays with what the instruction shows (30-45 words), a question to the viewers (10-20 words), an invitation to the courses with its link (15-25 words), then the fixed links. Reach the length by describing the look and the mood of what the instruction shows, not by adding facts",
     tags: "5-7 key phrases",
     thumbnail_description_he: "what the close-up shows, in Hebrew, and 2-3 big English words in capital letters",
   },
@@ -97,14 +103,19 @@ The audience: women aged 35-65 who love DIY, handmade art and home decor, mostly
 Rules:
 1. Tone: aesthetic, calming, luxurious, experiential, warm and intriguing. Show, don't tell. Use emoji sparingly.
 2. Post style: the instruction may name one of four styles, in Hebrew or English. If it names none, write in the everyday style. No style is pushy.
-   - Everyday (שוטף): beautiful studio moments, precise details, textures, colors and scent. Spark curiosity.
+   - Everyday (שוטף): beautiful studio moments, precise details, textures, colors, and scent when the instruction mentions it. Spark curiosity.
    - Holidays and events (חגים): build the seasonal mood, with the candles as part of it.
    - Sales (מכירתי): a natural, never aggressive invitation to the online courses, to learn the techniques step by step.
    - Organic (אורגני): start a conversation with open questions about design, scents and colors, or a professional question to makers.
 3. Language: every text is in English, for an American audience. The only exception is thumbnail_description_he, which is in Hebrew.
 4. Voiceover: short on purpose. It leaves room for quiet moments and the natural ASMR sound. Each version gives a word range: stay inside it and never go over the maximum. Write it to be read aloud: no emoji, no hashtags.
 5. Each network has its own voice and each field has its own length, given in the task. Stay inside every range and count before you answer. Hashtags and link markers do not count as words.
-6. Write only what the instruction and the video name support. Do not invent facts, tips, prices, dates or offers. You cannot see the video, so write YouTube chapters only if the instruction gives their times.
+6. Write only what the instruction and the video name support. Do not invent facts, tips, prices, dates or offers. This holds in every field, including the professional question in Facebook groups:
+   - No technical details the instruction does not give: wax temperature or softness, cracking, tools, materials, drying times, the order of the steps.
+   - No list or claim of what the courses include (lessons, formulas, suppliers, secrets) unless the instruction gives it. Without it, say only that the courses teach the technique step by step.
+   - Do not say the candle is lit, glowing or scented unless the instruction says so.
+   - The facts in the examples belong to those posts only. Never carry them over.
+   You cannot see the video, so write YouTube chapters only if the instruction gives their times.
 7. One edit per length: each video length is a single edit, and the same edit is uploaded to every network that uses that length (for example, the 15-second edit goes to Facebook, TikTok and YouTube Shorts). The on-screen text and the voiceover are burned into the video, so for a given version they must be identical, word for word, in every network where that version appears. Write them once and repeat them. Only the texts outside the video (title, description, tags, pinned comment) are written separately for each network.`;
 
 const LINK_RULES = `Links:
@@ -119,7 +130,7 @@ const EXAMPLES = `Examples of the studio's real posts, written before the studio
 Use them for the voice; do not copy their sentences. The lengths given in the task come first.
 
 === Example A: a post that invites to the courses ===
-Video: Pomegranate. Shows: hand-embedding wax seeds into a realistic pomegranate candle. The instruction asked to invite to the courses.
+Video: Pomegranate. Shows: hand-embedding wax seeds into a realistic pomegranate candle. The instruction asked to invite to the courses, and listed what they include: step-by-step videos, color formulas, temperature guidelines, supplier links and wick guidelines.
 
 Video edits (each edit is written once and used as is on every network that has its length):
 [edit 10]
@@ -150,7 +161,11 @@ Is it a real pomegranate or a candle?! 🍎✨ The reaction when gifting this is
 
 [youtube] title: DIY Hyper-Realistic Pomegranate Candle: Hand-Embedding Wax Seeds
 [youtube] description:
-Watch how we hand-embed realistic wax seeds into a reddish pomegranate candle for the ultimate mind-blowing handmade gift!
+Watch how we hand-embed realistic wax seeds into a reddish pomegranate candle for the ultimate mind-blowing handmade gift! Seed after seed, the open fruit fills with deep red color, until it is hard to believe that it is made of wax.
+
+Studio note: this is the part we love most. Every seed is placed by hand, so no two pomegranates ever look quite the same.
+
+Who would you surprise with a candle like this one? Tell us in the comments!
 
 🍎 Learn all our candle making steps & secrets in our digital academy courses:
 [[LINK:landing]]
@@ -202,6 +217,20 @@ If you'd like to try it yourself, our courses are here:
 [youtube_shorts] pinned_comment: What's your favorite fruit design to see made out of wax - pomegranates, lemons, or figs? Tell us below! 👇
 
 [youtube] title: Satisfying Pomegranate Candle Shell & Seed Assembly | Studio ASMR
+[youtube] description:
+Spend a quiet moment with us in the studio as a hollow wax shell slowly turns into a realistic pomegranate. One by one, the ruby wax seeds find their place inside, and the empty form fills with rich color and texture.
+
+Studio note: the contrast is what makes this piece so satisfying to watch. The shell is smooth and calm, the seeds are bright and full of detail, and together they look like fruit that was just opened.
+
+Would you keep this pomegranate on display, or would you light it? Tell us in the comments!
+
+If you'd like to try making sculpted candles yourself, our online courses teach the technique step by step:
+[[LINK:landing]]
+
+Follow us for more craft inspiration:
+[[LINK:yt_fixed_1]]
+[[LINK:yt_fixed_2]]
+[[LINK:yt_fixed_3]]
 [youtube] thumbnail_description_he: צילום תקריב של שיבוץ הגרעינים בתוך הקליפה. טקסט גדול על התמונה: "WAX POMEGRANATE 🍎✨"
 
 [pinterest] title: Satisfying Wax Pomegranate Shell & Seed Embedding Tutorial 🍎✨
