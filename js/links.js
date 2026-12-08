@@ -270,5 +270,5 @@ export async function linksScreen() {
     );
   }
 
-  return { title: "לינקים", back: null, body, onMount };
+  return { title: "לינקים", back: "#/dashboard", body, onMount };
 }

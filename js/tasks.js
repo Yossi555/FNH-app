@@ -211,7 +211,7 @@ export async function tasksScreen(user) {
     $("#new-cycle")?.addEventListener("click", () => openNewCycle(posts));
   }
 
-  return { title: "המשימות שלי", back: null, body, onMount };
+  return { title: "המשימות שלי", back: "#/dashboard", body, onMount };
 }
 
 // ===== חלון: מחזור חדש =====

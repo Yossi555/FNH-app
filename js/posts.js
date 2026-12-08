@@ -229,24 +229,41 @@ export function moveTargets(posts, current) {
 
 export const LENGTHS = ["10", "15", "30", "60"];
 
-function lengthChecks(post, editable) {
+// התיבות הן רק ליוסי. שרית לא משנה אורכים ותמונות, ולכן היא רואה תגיות וסימני ✓ (החלטה של יוסי, 8.12.2026)
+function lengthChecks(post) {
   return LENGTHS.map((len) => `
     <label class="check">
       <input type="checkbox" data-field="has_${len}" data-post="${post.post_number}"
-             ${post[`has_${len}`] ? "checked" : ""} ${editable ? "" : "disabled"}
+             ${post[`has_${len}`] ? "checked" : ""}
              aria-label="פוסט ${post.post_number}, ${len} שניות">
       <span class="check-label">${len}</span>
     </label>`).join("");
 }
 
-function imagesCheck(post, editable, withText) {
+function imagesCheck(post, withText) {
   return `
     <label class="check">
       <input type="checkbox" data-field="images_ready" data-post="${post.post_number}"
-             ${post.images_ready ? "checked" : ""} ${editable ? "" : "disabled"}
+             ${post.images_ready ? "checked" : ""}
              aria-label="פוסט ${post.post_number}, תמונות מוכנות">
       ${withText ? `<span class="check-label">תמונות מוכנות</span>` : ""}
     </label>`;
+}
+
+// אצל שרית, בטבלה: ✓ כשקיים, וקו כשאין
+function readOnlyMark(on) {
+  return on
+    ? `<span class="has-mark" aria-hidden="true">✓</span><span class="sr-only">יש</span>`
+    : `<span aria-hidden="true">—</span><span class="sr-only">אין</span>`;
+}
+
+// אצל שרית, בכרטיס: תגית לכל מה שקיים בפוסט
+function readOnlyTags(post) {
+  const tags = LENGTHS.filter((len) => post[`has_${len}`])
+    .map((len) => `<li class="len-tag">${len}<span class="sr-only"> שניות</span></li>`);
+  if (post.yt_long_seconds) tags.push(`<li class="len-tag">ארוכה <span dir="ltr">${minutesText(post.yt_long_seconds)}</span></li>`);
+  if (post.images_ready) tags.push(`<li class="len-tag">תמונות מוכנות</li>`);
+  return tags.length ? `<ul class="tag-row" aria-label="מה יש בפוסט">${tags.join("")}</ul>` : "";
 }
 
 // "גמור" מופיע ליוסי רק בפוסט ששרית כבר סיימה
@@ -293,21 +310,23 @@ function renderPosts(posts, isOwner) {
     return `<p class="empty-state">אין עדיין פוסטים במחזור הזה.${isOwner ? " לחצו \"+ הוספת פוסט\" כדי להתחיל." : ""}</p>`;
   }
 
+  // is-plain: תא בלי תיבה, ולכן לחיצה עליו פותחת את הפוסט כמו שאר השורה
+  const ckCell = isOwner ? "ck-cell" : "ck-cell is-plain";
   const rows = posts.map((p) => `
     <tr data-href="#/post/${p.post_number}">
       ${showFinished ? `<td class="ck-cell">${finishedCheck(p, false)}</td>` : ""}
       <td class="num" dir="ltr">${p.post_number}</td>
       <td><bdi dir="ltr">${esc(p.video_name)}</bdi></td>
       ${LENGTHS.map((len) => `
-        <td class="ck-cell">
+        <td class="${ckCell}">${isOwner ? `
           <label class="check">
             <input type="checkbox" data-field="has_${len}" data-post="${p.post_number}"
-                   ${p[`has_${len}`] ? "checked" : ""} ${isOwner ? "" : "disabled"}
+                   ${p[`has_${len}`] ? "checked" : ""}
                    aria-label="פוסט ${p.post_number}, ${len} שניות">
-          </label>
+          </label>` : readOnlyMark(p[`has_${len}`])}
         </td>`).join("")}
-      <td class="ck-cell">${longCell(p)}</td>
-      <td class="ck-cell">${imagesCheck(p, isOwner, false)}</td>
+      <td class="ck-cell is-plain">${longCell(p)}</td>
+      <td class="${ckCell}">${isOwner ? imagesCheck(p, false) : readOnlyMark(p.images_ready)}</td>
       <td>${statusCell(p)}</td>
       <td class="chev-cell">
         <a class="back-btn" href="#/post/${p.post_number}" aria-label="פתיחת פוסט ${p.post_number}">${icon("forward")}</a>
@@ -315,6 +334,7 @@ function renderPosts(posts, isOwner) {
       ${showActions ? `<td class="act-cell">${canEdit(p, isOwner) ? actionsButton(p) : ""}</td>` : ""}
     </tr>`).join("");
 
+  // הקישור שבראש הכרטיס נמתח על כל הכרטיס (post-card-head::after). התיבות ושלוש הנקודות נשארות מעליו
   const cards = posts.map((p) => `
     <li class="card post-card">
       <a class="post-card-head" href="#/post/${p.post_number}">
@@ -322,12 +342,13 @@ function renderPosts(posts, isOwner) {
         <span class="post-card-end">${statusCell(p)}${icon("forward")}</span>
       </a>
       ${showFinished && p.text_done ? `<div class="check-row finished-row">${finishedCheck(p, true)}</div>` : ""}
-      <div class="check-row">${lengthChecks(p, isOwner)}</div>
+      ${isOwner ? `
+      <div class="check-row">${lengthChecks(p)}</div>
       <div class="check-row">
-        ${imagesCheck(p, isOwner, true)}
+        ${imagesCheck(p, true)}
         ${p.yt_long_seconds ? `<span class="small">ארוכה: ${longCell(p)}</span>` : ""}
         ${canEdit(p, isOwner) ? `<span class="card-act">${actionsButton(p)}</span>` : ""}
-      </div>
+      </div>` : readOnlyTags(p)}
     </li>`).join("");
 
   return `
@@ -398,7 +419,7 @@ export async function cycleScreen(cycle, user) {
     // לחיצה על שורה פותחת את הפוסט, חוץ מלחיצה על תיבת סימון או על הקישור
     list.addEventListener("click", (e) => {
       const row = e.target.closest("tr[data-href]");
-      if (row && !e.target.closest("a, .ck-cell, .act-cell")) location.hash = row.dataset.href;
+      if (row && !e.target.closest("a, .ck-cell:not(.is-plain), .act-cell")) location.hash = row.dataset.href;
     });
 
     // תפריט שלוש הנקודות: "העברה למחזור אחר" ו"מחיקת פוסט"

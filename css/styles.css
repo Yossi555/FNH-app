@@ -98,9 +98,9 @@ body[data-bg] :focus-visible:not(.brand, .float-card, .wheel-card, [role=option]
 /* כפתור שעובד עכשיו ונשאר עם הפוקוס ("כתוב מחדש"): נראה מושבת, אבל לא מאבד את המיקוד (בדיקת נגישות) */
 .btn[aria-disabled="true"] { opacity: .5; cursor: progress; }
 
-/* כפתור אייקון מרובע 40×40 */
+/* כפתור אייקון מרובע 44×44, שנוח ללחוץ עליו באצבע */
 .icon-btn {
-  width: 40px; height: 40px; flex: none;
+  width: 44px; height: 44px; flex: none;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--muted); color: var(--text-head);
   border: none; border-radius: var(--r-ctl); cursor: pointer;
@@ -154,7 +154,8 @@ body[data-bg] :focus-visible:not(.brand, .float-card, .wheel-card, [role=option]
 .field-error { color: var(--alert); font-size: 14px; margin-block-start: 6px; }
 
 /* תיבת סימון בעיצוב ה-style guide */
-.check { display: inline-flex; align-items: center; gap: var(--s1); cursor: pointer; font-weight: 600; }
+/* התיבה עצמה 20 פיקסלים, אבל אזור הלחיצה הוא כל התווית, לפחות 44 */
+.check { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; gap: var(--s1); cursor: pointer; font-weight: 600; }
 .check input {
   appearance: none; -webkit-appearance: none; margin: 0;
   width: 20px; height: 20px; flex: none;
@@ -249,7 +250,7 @@ body[data-bg] :focus-visible:not(.brand, .float-card, .wheel-card, [role=option]
 .skip-link:focus { top: var(--s2); }
 
 .back-btn {
-  width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
   color: var(--primary-dark); border-radius: var(--r-ctl);
 }
 .back-btn .icon { width: 24px; height: 24px; }
@@ -351,12 +352,25 @@ body[data-bg] :focus-visible:not(.brand, .float-card, .wheel-card, [role=option]
 .act-menu .icon { color: var(--primary-dark); }
 .card-act { margin-inline-start: auto; }
 .field-hint:empty { display: none; }
-.tbl .ck-cell .check { justify-content: center; }
+/* בטבלה התווית ממלאת את כל רוחב התא, כדי להגדיל את אזור הלחיצה בלי להרחיב את העמודות */
+.tbl td.ck-cell:not(.is-plain) { padding-inline: 0; }
+.tbl .ck-cell .check { display: flex; justify-content: center; min-width: 0; padding-inline: 10px; }
 .flash-area { display: grid; gap: 12px; margin-block-end: var(--s2); }
 .flash-area:empty { display: none; }
 .bottom-actions { display: flex; justify-content: flex-end; margin-block-start: var(--s3); }
 .post-cards { display: none; }
-.post-card { display: grid; gap: 12px; }
+.post-card { position: relative; display: grid; gap: 4px; }
+/* כל הכרטיס פותח את הפוסט, חוץ מהתיבות ומשלוש הנקודות, שיושבות מעל הקישור */
+.post-card-head::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.post-card-head:focus-visible { outline: none; }
+.post-card-head:focus-visible::after { outline: 3px solid var(--primary-dark); outline-offset: 2px; border-radius: var(--r-card); }
+.post-card:has(.post-card-head:active) { background-image: var(--tex-hover), var(--tex-surface); background-size: auto, 256px; }
+.post-card .check, .card-act { position: relative; z-index: 1; }
+/* התוויות צמודות זו לזו, כדי שלא יהיו ביניהן רווחים שפותחים את הפוסט בטעות */
+.post-card .check-row { gap: 0; align-items: center; margin-inline: -10px; }
+.post-card .check { padding-inline: 10px; }
+.tag-row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
+.has-mark { font-weight: 700; color: var(--finished); }
 .finished-row { padding-block-end: 8px; border-block-end: 1px solid var(--muted); }
 .post-card-head {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s1);
@@ -586,6 +600,7 @@ body[data-bg] .bg-photo { display: block; }
 body[data-bg="login"] .bg-photo::after { background: rgba(255, 247, 236, .3); }
 /* טקסט קטן שיושב ישירות על התמונה (השם, "יציאה", "רענון"): צבע הטקסט הרגיל, כ-5.2.
    מתחת לשכבה של 60% גם צבע הכותרות מגיע רק ל-3.3 */
+body[data-bg] .topbar .back-btn,
 body[data-bg] .topbar .who-name,
 body[data-bg] .content .link-btn,
 body[data-bg] .topbar .link-btn { color: var(--text); }
@@ -777,7 +792,7 @@ body[data-bg] .topbar .link-btn { color: var(--text); }
 @media (max-width: 1279px) {
   .tbl th { white-space: normal; }
   .tbl th, .tbl td { padding-inline: 10px; }
-  .tbl .ck-cell { padding-inline: 6px; }
+  .tbl .ck-cell, .tbl .ck-cell .check { padding-inline: 6px; }
 }
 
 /* טאבלט: תפריט צד צר יותר ופחות שוליים */
