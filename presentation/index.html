@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FNH Pipeline - מצגת</title>
+<meta name="description" content="פוסט אחד, שבע רשתות: מצגת הפרויקט FNH Pipeline בקורס 53500">
+<link rel="icon" type="image/png" href="../favicon-32.png">
+<link rel="preload" href="../assets/fonts/baloo-bhai-2-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/heebo-hebrew-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="viewport">
+<main class="stage" aria-roledescription="מצגת">
+
+<!-- 1. פתיחה -->
+<section class="slide s-open" aria-label="פתיחה">
+  <div class="photo" aria-hidden="true"></div>
+  <div class="hang">
+    <div class="string" aria-hidden="true"></div>
+    <img class="logo" src="../assets/logo.png" alt="Fun N' Handy, Do what you love">
+    <h1>פוסט אחד, שבע רשתות</h1>
+    <p class="sub">ממשפט אחד של שרית למלל מוכן לכל רשת ולכל גרסה</p>
+  </div>
+  <p class="meta">פרויקט בקורס 53500 · הסטודיו Fun N' Handy · דצמבר 2026</p>
+</section>
+
+<!-- 2. הבעיה -->
+<section class="slide s-problem photo-bg" style="--bg-img: url(img/laptop-rose.jpg)" aria-label="הבעיה">
+  <div class="strips" aria-hidden="true">
+    <i style="--img: url(img/window-rose.jpg); --blur: 7px; --tint: linear-gradient(180deg, rgba(240, 205, 180, .78), rgba(226, 176, 146, .55))"></i>
+    <i style="--img: url(img/laptop-rose.jpg); --blur: 12px; --tint: linear-gradient(180deg, rgba(206, 226, 210, .8), rgba(168, 204, 180, .55))"></i>
+    <i style="--img: url(img/geode-making.jpg); --blur: 18px; --tint: linear-gradient(180deg, rgba(222, 214, 240, .8), rgba(190, 178, 224, .55))"></i>
+  </div>
+  <div class="prob-head enter"><div class="kicker">הבעיה</div><h2 class="title">מה עיכב אותנו בכל מחזור, ומה האפליקציה הייתה צריכה לפתור</h2></div>
+  <div class="prob3">
+    <div class="pz pz-days step" data-step="1">
+      <h3 class="pz-title">הרבה זמן</h3>
+      <div class="big-days">4 <small>ימים</small></div>
+      <p class="lead">כך לקח לשרית לכתוב מלל למחזור אחד. כל הזמן הזה יוסי מחכה, ולא יכול להשלים את הגרסאות.</p>
+    </div>
+    <div class="pz pz-phone step" data-step="2">
+      <h3 class="pz-title">הרבה תכתובות</h3>
+      <div class="phone-wa" role="img" aria-label="המחשה: עשרות הודעות ווטסאפ בין יוסי לשרית על כל מחזור">
+        <div class="wa-head"><span class="wa-av"><img src="../assets/avatars/yossi-160.webp" alt=""></span><span class="wa-av"><img src="../assets/avatars/sarit-160.webp" alt=""></span><div><b>יוסי ושרית</b><small id="wa-status">מחובר/ת</small></div></div>
+        <div class="chat" id="chat"></div>
+        <div class="wa-foot"><span>הודעה</span></div>
+      </div>
+      <p class="pz-cap">המחשה של המסירה</p>
+    </div>
+    <div class="pz pz-grid step" data-step="3">
+      <h3 class="pz-title">הרבה מלל</h3>
+      <div class="grid62" aria-hidden="true"><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i></div>
+      <p class="count">שורות מלל במחזור אחד: <b id="rows-n">0</b></p>
+      <p class="small">עשרה פוסטים, שבע רשתות ועד ארבע גרסאות לכל פוסט</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. המוצר במשפט אחד -->
+<section class="slide s-one photo-bg" style="--bg-img: url(img/window-rose.jpg)" aria-label="המוצר במשפט אחד">
+  <div class="kicker">המוצר במשפט אחד</div>
+  <p class="quote"><span>יוסי</span> <span>מסמן</span> <span>מה</span> <span>הכין,</span> <span>שרית</span> <span>כותבת</span> <span>את</span> <span>המלל</span> <span>עם</span> <span>AI,</span> <span>ויוסי</span> <span>מעתיק.</span></p>
+  <div class="roles">
+    <span class="tag step drop" data-step="1">יוסי, עורך וידאו</span>
+    <svg class="flow-arrow step" data-step="2" viewBox="0 0 90 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M84 20H8M24 6L8 20l16 14"/></svg>
+    <span class="duo step drop" data-step="2"><span class="tag ok">שרית</span><span class="plus" aria-hidden="true">+</span><span class="tag ai">AI</span><span class="duo-cap">כותבים מלל</span></span>
+    <svg class="flow-arrow step" data-step="3" viewBox="0 0 90 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M84 20H8M24 6L8 20l16 14"/></svg>
+    <span class="tag step drop" data-step="3">יוסי מעתיק</span>
+  </div>
+</section>
+
+<!-- 4. המסע של פוסט אחד -->
+<section class="slide s-journey photo-bg" style="--bg-img: url(img/geode-making.jpg)" aria-label="המסע של פוסט אחד">
+  <div style="display:flex; align-items:flex-end; gap:40px">
+    <div>
+      <div class="kicker enter">המסע של פוסט אחד</div>
+      <h2 class="title enter">ארבע תחנות, כלי אחד</h2>
+    </div>
+    <div class="enter" style="display:flex; align-items:center; gap:16px; margin-bottom:8px">
+      <span class="geode" aria-hidden="true"></span>
+      <span class="small">פוסט 0052 · נר גאודה סגול</span>
+    </div>
+  </div>
+  <svg class="rope" viewBox="0 0 1480 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28 Q740 92 1480 28" fill="none" stroke="#8a6b4f" stroke-width="3"/></svg>
+  <div class="stations">
+    <div class="station step drop" data-step="1">
+      <span class="pin" aria-hidden="true"></span>
+      <div class="card">
+        <div class="who"><img src="../assets/avatars/yossi-160.webp" alt=""><div><h3>יוסי מסמן</h3><p class="what">אילו גרסאות הכין</p></div></div>
+        <div class="mini">
+          <div class="chips"><span class="chip">10</span><span class="chip on">15</span><span class="chip on">30</span><span class="chip on">60</span></div>
+          <span class="btn-mini">סיימתי</span>
+        </div>
+        <p class="what" style="margin-top:14px">האפליקציה יוצרת שורת מלל לכל רשת ולכל גרסה שקיימת</p>
+      </div>
+    </div>
+    <div class="station step drop" data-step="2">
+      <span class="pin" aria-hidden="true"></span>
+      <div class="card">
+        <div class="who"><img src="../assets/avatars/sarit-160.webp" alt=""><div><h3>שרית כותבת</h3><p class="what">משפט אחד, במילים שלה</p></div></div>
+        <div class="mini"><span class="typing">נר גאודה סגול, יציקה איטית ואווירה של ערב רגוע</span></div>
+        <span class="btn-mini ai">כתיבה עם AI</span>
+      </div>
+    </div>
+    <div class="station step drop" data-step="3">
+      <span class="pin" aria-hidden="true"></span>
+      <div class="card">
+        <div class="who"><span class="bot" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><div><h3>המודל כותב</h3><p class="what">פוסט שלם בהפעלה אחת</p></div></div>
+        <div class="mini">
+          <div class="chips" dir="ltr"><span class="chip net">Facebook</span><span class="chip net">TikTok</span><span class="chip net">Shorts</span><span class="chip net">YouTube</span><span class="chip net">Pinterest</span><span class="chip net">Threads</span><span class="chip net">FB groups</span></div>
+          <div class="lines" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <p class="what" style="margin-top:12px">שרית מתקנת, לוחצת "נסה שוב" על שדה, ומאשרת</p>
+      </div>
+    </div>
+    <div class="station step drop" data-step="4">
+      <span class="pin" aria-hidden="true"></span>
+      <div class="card">
+        <div class="who"><img src="../assets/avatars/yossi-160.webp" alt=""><div><h3>יוסי מעתיק</h3><p class="what">כל שדה בלחיצה</p></div></div>
+        <div class="mini">
+          <div class="lines" aria-hidden="true"><i></i><i></i></div>
+          <span class="link-real">[LINK] → https://…</span>
+          <br><span class="btn-mini ok">הועתק</span>
+        </div>
+        <p class="what" style="margin-top:12px">הסימון בטקסט מתחלף בכתובת אמיתית מהרשימה של יוסי</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. סרטון ההדגמה -->
+<section class="slide s-video photo-bg" style="--bg-img: url(../assets/backgrounds/workshop-1920.webp)" aria-label="סרטון ההדגמה">
+  <div class="kicker">סרטון הדגמה, כ-2 דקות</div>
+  <h2>ככה זה נראה באמת</h2>
+  <div class="screen-wrap">
+    <video controls preload="metadata" playsinline aria-label="סרטון הדגמה של FNH Pipeline, במחשב ובטלפון">
+      <source src="demo.mp4" type="video/mp4">
+    </video>
+    <div class="video-missing">
+      <div class="play" aria-hidden="true"><svg width="50" height="50" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></div>
+      <p>הסרטון יופיע כאן</p>
+      <p class="small" style="color:var(--muted)">שמים את הקובץ demo.mp4 בתיקייה presentation</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. איך זה בנוי -->
+<section class="slide s-arch photo-bg" style="--bg-img: url(img/table-rose.jpg)" aria-label="איך זה בנוי">
+  <div class="kicker enter">איך זה בנוי</div>
+  <h2 class="title enter">פונקציה אחת במרכז, מפתח אחד נעול</h2>
+  <div class="arch">
+    <div class="hubmap enter" dir="ltr">
+      <svg class="wires" viewBox="0 0 800 560" aria-hidden="true">
+        <path d="M675 65 L400 270" class="wire"/>
+        <path d="M125 65 L400 270" class="wire ai"/>
+        <path d="M400 270 L400 495" class="wire ok"/>
+        <path d="M700 120 C800 300 720 480 515 500" class="wire direct"/>
+        <path id="route-ai" d="M675 65 L400 270 L125 65 L400 270 L675 65" fill="none" stroke="none"/>
+        <path id="route-auth" d="M400 270 L400 495 L400 270" fill="none" stroke="none"/>
+        <path id="route-save" d="M700 120 C800 300 720 480 515 500" fill="none" stroke="none"/>
+        <circle r="13" class="pk"><animateMotion dur="7s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;0.25;0.5;0.5;0.75;1;1" keyTimes="0;0.04;0.16;0.28;0.38;0.5;0.62;1"><mpath href="#route-ai"/></animateMotion></circle>
+        <circle r="11" class="pk ok"><animateMotion dur="7s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;0.5;0.5;1;1" keyTimes="0;0.16;0.22;0.25;0.31;1"><mpath href="#route-auth"/></animateMotion></circle>
+        <circle r="11" class="pk save"><animateMotion dur="7s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.7;0.86;1"><mpath href="#route-save"/></animateMotion></circle>
+      </svg>
+      <div class="node n-browser" dir="rtl">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#6C5546" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></span>
+        <div><h3>דפדפן</h3><p>GitHub Pages</p></div>
+      </div>
+      <div class="node n-models" dir="rtl">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#3c3466" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>
+        <div><h3>מודלי AI</h3><p>Claude · Gemini</p></div>
+      </div>
+      <div class="node n-data" dir="rtl">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#3F6B50" stroke-width="1.8"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span>
+        <div><h3>נתונים</h3><p>Supabase</p></div>
+      </div>
+      <div class="hub" dir="rtl">
+        <span class="lock" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <h3>פונקציה ב-Netlify</h3>
+        <p>מחזיקה את מפתחות ה-AI</p>
+      </div>
+      <span class="wire-label l-req" dir="rtl">בקשה לכתיבה</span>
+      <span class="wire-label l-ai" dir="rtl">רק מכאן יוצא המפתח</span>
+      <span class="wire-label l-auth" dir="rtl">בדיקת התחברות</span>
+      <span class="wire-label l-save" dir="rtl">שמירה, ישר</span>
+    </div>
+    <div class="rules">
+      <div class="card rule iron step" data-step="1">
+        <h3>חוק הברזל</h3>
+        <p>המפתח של מודל ה-AI אף פעם לא מגיע לדפדפן. הוא שמור רק בפונקציה, והדפדפן פונה לכתובת שלה בלבד.</p>
+      </div>
+      <div class="card rule step" data-step="2">
+        <h3>שתי חריגות מהסטאק</h3>
+        <p>הפונקציה רצה ב-Netlify ולא ב-Vercel, חלופה שוות ערך שהמרצה עודכן עליה.</p>
+        <p style="margin-top:8px">יש 3 טבלאות במקום 2. הלינקים קיבלו טבלה משלהם, כדי שיוסי יעדכן כתובות בלי לגעת בקוד.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. המספרים -->
+<section class="slide s-numbers photo-bg" style="--bg-img: url(img/geode-making.jpg)" aria-label="המספרים של מחזור 006">
+  <div class="kicker">מחזור הבדיקה 006, 7 עד 9 בדצמבר 2026, עשרה פוסטים אמיתיים</div>
+  <h2 class="title">המלל של מחזור שלם: מ-4 ימים ל-40 דקות</h2>
+  <div class="versus">
+    <div class="old-wrap"><span class="era">לפני האפליקציה</span><div class="old">4 <small>ימים</small></div><div class="cap">שרית כותבת לבד את המלל לעשרה פוסטים, ושולחת בווטסאפ</div></div>
+    <svg class="arrow step" data-step="1" viewBox="0 0 90 50" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M85 25H8M28 6L8 25l20 19"/></svg>
+    <div class="new-wrap step" data-step="1"><span class="era now">עם האפליקציה</span><div class="new">כ-<span id="minutes">40</span> <small>דקות</small></div><div class="cap">אותו מלל לאותם עשרה פוסטים, בשני מושבים קצרים</div></div>
+  </div>
+  <div class="tiles">
+    <div class="card tile step" data-step="2"><div class="n">3</div><div class="l">פעמים "נסה שוב" על עשרה פוסטים</div></div>
+    <div class="card tile step" data-step="3"><div class="n">0</div><div class="l">עריכות ידניות של שרית</div></div>
+    <div class="card tile win step" data-step="4"><div class="n">10 <small>מתוך</small> 10</div><div class="l">פוסטים עברו את שער האיכות, כשנדרשו 7</div></div>
+  </div>
+  <p class="foot-note step" data-step="4">מתחילת המחזור ועד סופו עברו יום ו-11 שעות, רובן המתנה. כל הפוסטים נכתבו עם Gemini.</p>
+</section>
+
+<!-- 8. מה בפנים ומה לא -->
+<section class="slide s-scope photo-bg" style="--bg-img: url(img/laptop-rose.jpg)" aria-label="מה בפנים ומה לא">
+  <div class="kicker enter">מה בפנים ומה לא, לפי MoSCoW</div>
+  <h2 class="title enter">מה נכנס לאפליקציה</h2>
+  <div class="clothes must">
+    <svg class="rope8" viewBox="0 0 1360 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q680 38 1360 6" fill="none" stroke="#8a6b4f" stroke-width="3"/></svg>
+    <span class="line-label">Must</span>
+    <div class="pegs">
+          <span class="peg" style="--r:-5deg; --d:0.00s"><span class="tag dark">כניסה בשני תפקידים</span></span>
+          <span class="peg" style="--r:3deg; --d:0.09s"><span class="tag dark">יצירת שורות מלל</span></span>
+          <span class="peg" style="--r:-2deg; --d:0.18s"><span class="tag dark">כתיבה עם AI</span></span>
+          <span class="peg" style="--r:4deg; --d:0.27s"><span class="tag dark">בחירת מודל</span></span>
+          <span class="peg" style="--r:-3deg; --d:0.36s"><span class="tag dark">עריכה ואישור</span></span>
+          <span class="peg" style="--r:2deg; --d:0.45s"><span class="tag dark">העתקה לפי שדה</span></span>
+    </div>
+  </div>
+  <div class="clothes should step" data-step="1">
+    <svg class="rope8" viewBox="0 0 1360 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q680 38 1360 6" fill="none" stroke="#8a6b4f" stroke-width="3"/></svg>
+    <span class="line-label">Should</span>
+    <div class="pegs">
+          <span class="peg" style="--r:-5deg; --d:0.00s"><span class="tag ok">לינקים אמיתיים</span></span>
+          <span class="peg" style="--r:3deg; --d:0.09s"><span class="tag ok">נסה שוב על שדה</span></span>
+          <span class="peg" style="--r:-2deg; --d:0.18s"><span class="tag ok">התראות</span></span>
+          <span class="peg" style="--r:4deg; --d:0.27s"><span class="tag ok">לוח בקרה</span></span>
+          <span class="peg" style="--r:-3deg; --d:0.36s"><span class="tag ok">המשימות שלי</span></span>
+          <span class="peg" style="--r:2deg; --d:0.45s"><span class="tag ok">סימון גמור</span></span>
+          <span class="peg" style="--r:-4deg; --d:0.54s"><span class="tag ok">מחיקה והעברה</span></span>
+    </div>
+  </div>
+  <div class="scope-bottom">
+    <div class="card budget-card step" data-step="2">
+      <div class="budget-n">95 <small>שעות</small></div>
+      <p>התקציב של הקורס. כל פיצ'רי ה-Must נכנסו, ואיתם פיצ'רי Should שמעבירים את המסירה מהווטסאפ לאפליקציה.</p>
+    </div>
+    <div class="box8 step" data-step="3">
+      <span class="box-head">נשאר מחוץ לגרסה לקורס</span>
+      <div class="box-tags">
+        <span class="tag step drop" data-step="3">פרסום אוטומטי</span>
+        <span class="tag step drop" data-step="3">התראות פוש</span>
+        <span class="tag step drop" data-step="3">מסלול הקורסים</span>
+        <span class="tag step drop" data-step="3">שיבוץ ותזכורות</span>
+        <span class="tag step drop" data-step="3">עריכת וידאו</span>
+        <span class="tag step drop" data-step="3">מענה לתגובות</span>
+        <span class="tag step drop" data-step="3">ניקה ודרור</span>
+      </div>
+      <span class="stamp step" data-step="3">לא הפעם</span>
+      <p class="box-note step" data-step="3">לכל פיצ'ר שירד יש מעקף ידני, ולכן המדידה לא נפגעה</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9. עברית ונגישות -->
+<section class="slide s-rtl photo-bg" style="--bg-img: url(img/window-rose.jpg)" aria-label="עברית ונגישות">
+  <div class="kicker enter">עברית ונגישות</div>
+  <h2 class="title enter">נבנה מימין לשמאל, מהשורה הראשונה</h2>
+  <div class="rtl-demo">
+    <div class="flipper enter" aria-hidden="true">
+      <div class="phone flip">
+        <div class="hb">פוסט 0052 · נר גאודה</div>
+        <div class="row"><span class="dot"></span><span class="ln"><i></i><i></i></span></div>
+        <div class="row"><span class="dot"></span><span class="ln"><i></i><i></i></span></div>
+        <div class="hb" style="font-size:15px; margin-top:16px">תיאור לפייסבוק</div>
+        <div class="en">Watch this amethyst geode come alive, one slow pour at a time.</div>
+        <div class="row" style="margin-top:14px"><span class="dot" style="background:var(--success)"></span><span class="ln"><i></i><i></i></span></div>
+      </div>
+    </div>
+    <ul class="checks">
+      <li class="step" data-step="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><div>ממשק בעברית מימין לשמאל<small>הגדרת שפה וכיוון על כל הדף, ומאפיינים לוגיים בכל הפריסה</small></div></li>
+      <li class="step" data-step="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><div>שדות באנגלית נשארים משמאל לימין<small>המלל לרשתות כתוב לקהל אמריקאי, והממשק סביבו בעברית</small></div></li>
+      <li class="step" data-step="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><div>טלפון קודם לשרית, מחשב קודם ליוסי<small>שני המסכים עובדים בשני המכשירים</small></div></li>
+      <li class="step" data-step="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><div>בדיקת נגישות מול WCAG 2.1 ברמה AA<small>ניגודיות, תוויות, פוקוס וניווט במקלדת. הממצאים תוקנו, ויוסי עבר על המסכים עם VoiceOver</small></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 10. מה למדנו -->
+<section class="slide s-learn photo-bg" style="--bg-img: url(img/table-rose.jpg)" aria-label="מה למדנו">
+  <div class="kicker enter">מה למדנו</div>
+  <h2 class="title enter">ארבעה דברים שלמדנו</h2>
+  <div class="lessons">
+    <article class="lesson kraft step" data-step="1" style="--r:-3deg; --from:495.0px">
+      <div class="band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1.2 1.6 1.3 2.5h5.4c.1-.9.5-1.7 1.3-2.5A6 6 0 0 0 12 3z"/></svg><span class="num" aria-hidden="true">1</span></div>
+      <h3>הפרומפט לפני הקוד</h3>
+      <p>אם ה-AI לא כותב מלל ששרית מקבלת, אין טעם לבנות מסכים. לכן בדקנו את הפרומפט מול 10 הדוגמאות שלה עוד לפני המסך הראשון.</p>
+      <span class="proof">שער 2 לפני שלב 3</span>
+    </article>
+    <article class="lesson ai step" data-step="2" style="--r:2deg; --from:165.0px">
+      <div class="band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-3.5M4 4v4h4M4 13a8 8 0 0 0 14.8 3.5M20 20v-4h-4"/></svg><span class="num" aria-hidden="true">2</span></div>
+      <h3>מחזור אמיתי מלמד יותר</h3>
+      <p>יומיים של עבודה אמיתית חשפו תיקוני ממשק שאף בדיקה מוקדמת לא מצאה.</p>
+      <span class="proof">מחזור 006, עשרה פוסטים</span>
+    </article>
+    <article class="lesson ok step" data-step="3" style="--r:-1.5deg; --from:-165.0px">
+      <div class="band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg><span class="num" aria-hidden="true">3</span></div>
+      <h3>כל ויתור עם מעקף</h3>
+      <p>כל פיצ'ר שירד ב-MoSCoW קיבל דרך ידנית לעקוף אותו, ולכן המדידה נשארה נקייה.</p>
+      <span class="proof">תקציב של 95 שעות</span>
+    </article>
+    <article class="lesson umber step" data-step="4" style="--r:2.5deg; --from:-495.0px">
+      <div class="band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg><span class="num" aria-hidden="true">4</span></div>
+      <h3>שלבים קטנים ועצירות</h3>
+      <p>תשעה שלבים, ועצירה לאישור אחרי כל אחד. ככה התקציב והאיכות נשארו בשליטה.</p>
+      <span class="proof">שש אבני דרך</span>
+    </article>
+  </div>
+</section>
+
+<!-- 11. מה הלאה -->
+<section class="slide s-next photo-bg" style="--bg-img: url(img/geode-making.jpg)" aria-label="מה הלאה">
+  <div class="kicker enter">מה הלאה</div>
+  <h2 class="title enter">זו רק ההתחלה</h2>
+  <div class="road">
+    <svg class="path" viewBox="0 0 1360 500" preserveAspectRatio="none" aria-hidden="true"><path d="M1340 70 C1100 70 1050 260 860 240 S500 90 380 140" fill="none" stroke="#9E7D5F" stroke-width="3" stroke-dasharray="10 9"/></svg>
+    <div class="milestone m1 step" data-step="1"><span class="tag dark">בעוד כחודש</span><div class="card"><h3>המחזור האמיתי הראשון</h3>מחזור 006, מפוסט 0051. הפעם המסירה כולה באפליקציה.</div></div>
+    <div class="milestone m2 step" data-step="2"><span class="tag ai">הפיצ'ר הבא</span><div class="card"><h3>החזרה לתיקון</h3>פיצ'ר 23: יוסי מחזיר גרסה עם הערה, ושרית מקבלת התראה.</div></div>
+    <div class="milestone m3 step" data-step="3"><span class="tag pale">המטרה הגדולה</span><div class="card"><h3>רוב התהליך אוטומטי</h3>שיבוץ, המלצה על שעת פרסום ופרסום אוטומטי לרשתות. השדות לזה כבר מחכים בטבלה.</div></div>
+  </div>
+</section>
+
+<!-- 12. סיום -->
+<section class="slide s-end photo-bg" style="--bg-img: url(../assets/backgrounds/workshop-1920.webp)" aria-label="סיום">
+  <div class="thanks enter">
+    <h2>תודה</h2>
+    <img class="logo" src="../assets/logo.png" alt="Fun N' Handy">
+  </div>
+  <div class="card qr-card enter">
+    <div id="qr" data-url="https://yossi555.github.io/FNH-app/"></div>
+    <p class="small" style="margin-top:16px">האפליקציה עצמה, הכניסה לצוות הסטודיו</p>
+    <a class="url" href="https://yossi555.github.io/FNH-app/">yossi555.github.io/FNH-app</a>
+  </div>
+</section>
+
+<nav class="nav" aria-label="ניווט במצגת">
+  <button id="btn-prev" type="button" aria-label="השקופית הקודמת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="thread"><span class="fill"></span></div>
+  <span class="counter" aria-hidden="true"></span>
+  <button id="btn-next" type="button" aria-label="השקופית הבאה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+</nav>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<div class="rotate-hint" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9a9 9 0 0 1 3-5M21 15a9 9 0 0 1-3 5"/></svg>כדאי לסובב את הטלפון לרוחב</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>
