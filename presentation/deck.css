@@ -228,7 +228,7 @@ p { margin: 0; }
 .s-video { background: #2E241E; padding: 60px 120px 120px; }
 .s-video .kicker { color: var(--muted); }
 .s-video h2 { color: var(--bg); font-size: 52px; }
-.screen-wrap { margin: 30px auto 0; width: 1180px; aspect-ratio: 16 / 9; max-height: 640px; border-radius: 18px; overflow: hidden; background: #1c1612; border: 10px solid #15100d; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); position: relative; }
+.screen-wrap { margin: 30px auto 0; width: 1122px; aspect-ratio: 16 / 9; max-height: 640px; border-radius: 18px; overflow: hidden; background: #1c1612; border: 10px solid #15100d; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); position: relative; }
 .screen-wrap video { width: 100%; height: 100%; display: block; background: #000; }
 .video-missing { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: var(--muted); text-align: center; background: url(../assets/backgrounds/workshop-1280.webp) center / cover; }
 .video-missing::before { content: ""; position: absolute; inset: 0; background: rgba(46, 36, 30, .72); }
@@ -320,7 +320,7 @@ p { margin: 0; }
 .budget-n { font-family: var(--font-head); font-weight: 700; font-size: 84px; color: var(--text-head); line-height: 1; }
 .budget-n small { font-size: 36px; }
 .budget-card p { font-size: 20px; line-height: 1.5; margin-top: 10px; color: var(--primary-dark); }
-.box8 { position: relative; height: 262px; border-radius: 18px; padding: 54px 30px 20px; padding-inline-end: 270px;
+.box8 { position: relative; height: 288px; border-radius: 18px; padding: 54px 30px 20px; padding-inline-end: 270px;
   background: var(--muted) var(--tex) 0 0 / 300px; background-blend-mode: multiply; border: 3px dashed rgba(108, 85, 70, .55); }
 .box-head { position: absolute; top: 12px; inset-inline-start: 30px; font-family: var(--font-head); font-weight: 600; font-size: 21px; color: var(--primary-dark); }
 .box-tags { display: flex; flex-wrap: wrap; gap: 12px 14px; }
