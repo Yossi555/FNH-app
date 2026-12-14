@@ -6,7 +6,9 @@
   const live = document.getElementById('live');
   const thread = document.querySelector('.thread');
   const fill = thread.querySelector('.fill');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const motionBtn = document.getElementById('btn-motion');
+  let reduce = motionQuery.matches;
   let cur = 0;
   // המחשה בלבד, לא הודעות אמיתיות. 'י' יוסי, 'ש' שרית
   const CHAT = [
@@ -182,6 +184,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.target.closest && e.target.closest('video')) return;
     const k = e.key;
+    // רווח על כפתור האנימציות לוחץ עליו, ולא מעביר שקופית
+    if (k === ' ' && e.target === motionBtn) return;
     if (k === 'ArrowLeft' || k === 'PageDown' || k === ' ' || k === 'Spacebar') { e.preventDefault(); next(); }
     else if (k === 'ArrowRight' || k === 'PageUp') { e.preventDefault(); prev(); }
     else if (k === 'Home') { e.preventDefault(); go(0, 'next'); }
@@ -189,6 +193,22 @@
   });
   document.getElementById('btn-next').addEventListener('click', next);
   document.getElementById('btn-prev').addEventListener('click', prev);
+
+  // אנימציות: אם הן כבויות במחשב, כפתור מאפשר להפעיל אותן במצגת בלבד
+  function syncMotion() {
+    reduce = motionQuery.matches && !document.documentElement.classList.contains('motion-on');
+    if (motionBtn) motionBtn.hidden = !reduce;
+  }
+  if (motionBtn) {
+    motionBtn.addEventListener('click', function () {
+      document.documentElement.classList.add('motion-on');
+      syncMotion();
+      motionBtn.blur();
+      go(cur, 'next');
+    });
+  }
+  if (motionQuery.addEventListener) motionQuery.addEventListener('change', syncMotion);
+  syncMotion();
 
   // החלקה בטלפון: החלקה ימינה היא "הבא", כמו בדפדוף בספר בעברית
   let sx = null, sy = null;

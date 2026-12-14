@@ -122,6 +122,14 @@ p { margin: 0; }
 .nav button:hover { background: var(--text-head); transform: scale(1.06); }
 .nav button:focus-visible, .stage a:focus-visible, .stage button:focus-visible, video:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; box-shadow: 0 0 0 7px var(--bg); }
 .nav svg { width: 22px; height: 22px; }
+.btn-motion {
+  position: absolute; top: 24px; inset-inline-end: 34px; z-index: 10; display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-head); font-weight: 600; font-size: 22px; line-height: 1; cursor: pointer;
+  background: var(--primary-dark); color: var(--bg); border: 2px solid var(--bg); border-radius: 999px; padding: 12px 22px;
+}
+.btn-motion[hidden] { display: none; }
+.btn-motion:hover { background: var(--text-head); }
+.btn-motion svg { width: 20px; height: 20px; transform: scaleX(-1); }
 .thread { flex: 1; position: relative; height: 30px; }
 .thread::before { content: ""; position: absolute; inset-inline: 0; top: 14px; border-top: 2px dashed rgba(108, 85, 70, .45); }
 .thread .fill { position: absolute; inset-inline-start: 0; top: 13px; height: 4px; background: var(--primary-dark); border-radius: 2px; transition: width .7s var(--ease); }
@@ -475,14 +483,15 @@ p { margin: 0; }
   .s-video { background: #2E241E; }
   .step, .s-one .quote span { opacity: 1 !important; transform: none !important; }
   .bubble { animation: none; }
-  .nav, .rotate-hint { display: none !important; }
+  .nav, .rotate-hint, .btn-motion { display: none !important; }
   .step.past { opacity: 1 !important; filter: none !important; }
   * { animation: none !important; }
 }
 
+/* motion-on: הצופה בחר להפעיל אנימציות בכפתור, למרות ההגדרה במחשב */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
-  .s-journey .rope path { stroke-dashoffset: 0; }
+  html:not(.motion-on) *, html:not(.motion-on) *::before, html:not(.motion-on) *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  html:not(.motion-on) .s-journey .rope path { stroke-dashoffset: 0; }
 }
 
 /* שקופית 2: טריפטיך בסגנון שנות ה-70, שלוש עמודות עם רקע שונה */
