@@ -86,6 +86,54 @@ export function buildPostSchema(targets) {
   return strictObject(networks);
 }
 
+// מחלק פוסט לחלקים, שכל אחד נכתב בקריאה נפרדת למודל, במקביל (16.12.2026). עד ארבעה חלקים:
+// 1. edits    - הטקסט והקריינות של עריכות הווידאו. כל אורך מתבקש פעם אחת, ברשת הראשונה שיש לה אותו,
+//               ו-fillSharedEdits מעתיקה אותו אחר כך לשאר הרשתות
+// 2. captions - הכותרות, התיאורים וההערות של אותן רשתות
+// 3. youtube  - הגרסאות שלו (60 וארוכה) לא מופיעות באף רשת אחרת, ולכן הוא נכתב לבד
+// 4. other    - פינטרסט, ת'רדס וקבוצות פייסבוק
+// shared: לכל אורך שמשותף לכמה רשתות, הרשתות שהוא עולה אליהן, בשביל הפרומפט
+export function splitTargets(targets) {
+  const parts = { edits: [], captions: [], youtube: [], other: [] };
+  const nets = {};
+  for (const t of targets) {
+    if (t.network === "youtube") { parts.youtube.push(t); continue; }
+    if (!t.version_fields.includes("voiceover")) { parts.other.push(t); continue; }
+    const versions = t.versions.filter((v) => (nets[v] ||= []).push(t.network) === 1);
+    if (versions.length) parts.edits.push({ ...t, versions, fields: [], link_ids: [] }); // לינקים נכתבים רק בתיאורים
+    if (t.fields.length) parts.captions.push({ ...t, versions: [], version_fields: [] });
+  }
+  const shared = Object.fromEntries(Object.entries(nets).filter(([, list]) => list.length > 1));
+  return Object.entries(parts)
+    .filter(([, list]) => list.length)
+    .map(([name, list]) => ({ targets: list, shared: name === "edits" ? shared : {} }));
+}
+
+// מאחד את התשובות של החלקים. אותה רשת יכולה להופיע בשני חלקים, עם שדות שונים
+export function mergeParts(results) {
+  const merged = {};
+  for (const result of results) {
+    for (const [network, values] of Object.entries(result)) merged[network] = { ...merged[network], ...values };
+  }
+  return merged;
+}
+
+// משלימה בכל רשת את העריכות המשותפות שהתבקשו רק ברשת הראשונה. אם חסר משהו, matchesSchema ידחה את התשובה
+export function fillSharedEdits(result, targets) {
+  const first = {};
+  for (const t of targets) {
+    if (!t.version_fields.includes("voiceover")) continue;
+    const net = (result[t.network] ||= {});
+    const own = net.versions || {};
+    net.versions = {};
+    for (const v of t.versions) {
+      first[v] ||= own[v];
+      if (first[v]) net.versions[v] = { ...first[v] };
+    }
+  }
+  return result;
+}
+
 // עריכה אחת לכל אורך (החלטה של יוסי, 2.12.2026): גרסת וידאו שמופיעה בכמה רשתות היא אותה עריכה.
 // הפרומפט מבקש מהמודל טקסט זהה, וכאן מוודאים את זה: הערכים מהרשת הראשונה שיש לה את הגרסה
 // מועתקים לשאר הרשתות. הנחה: עדיף על פני דחיית התשובה כולה בגלל הבדל קטן בין הרשתות.

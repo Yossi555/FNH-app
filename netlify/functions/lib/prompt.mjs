@@ -276,7 +276,13 @@ function describeTarget(t, ytLongSeconds) {
 }
 
 // גרסה שמופיעה ביותר מרשת אחת היא אותה עריכה, ולכן מזכירים אותה למודל במפורש
-function sharedEdits(targets) {
+// shared: בפוסט מחולק, העריכה מתבקשת פעם אחת בלבד, ומסבירים למודל לאילו רשתות היא תעלה
+function sharedEdits(targets, shared) {
+  if (shared) {
+    const once = Object.entries(shared).map(([v, nets]) =>
+      `- version "${v}" is one edit uploaded as is to ${nets.join(", ")}. It is requested only once, under ${nets[0]}: write it to fit all of them.`);
+    return once.length ? `\nShared edits:\n${once.join("\n")}\n` : "";
+  }
   const byVersion = {};
   for (const t of targets) {
     if (!t.version_fields.includes("voiceover")) continue; // רק וידאו. תמונות פינטרסט לא משותפות
@@ -313,7 +319,7 @@ ${req.prompt}
 
 Networks, versions and fields to write:
 ${req.targets.map((t) => describeTarget(t, req.yt_long_seconds)).join("\n")}
-${sharedEdits(req.targets)}
+${sharedEdits(req.targets, req.shared)}
 What each field is:
 ${fieldGuideFor(req.targets)}
 

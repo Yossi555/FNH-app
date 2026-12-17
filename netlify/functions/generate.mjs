@@ -9,14 +9,16 @@
 import { findModel } from "./lib/models.mjs";
 import { verifyUser } from "./lib/auth.mjs";
 import { PROVIDERS, ProviderError } from "./lib/providers.mjs";
-import { validatePostRequest, buildPostSchema, matchesSchema, unifySharedEdits } from "./lib/post.mjs";
+import { validatePostRequest, buildPostSchema, matchesSchema, unifySharedEdits, splitTargets, mergeParts, fillSharedEdits } from "./lib/post.mjs";
 import { validateFieldRequest, FIELD_SCHEMA, checkFieldValue } from "./lib/field.mjs";
 import { buildPostPrompt, buildFieldPrompt } from "./lib/prompt.mjs";
 
 export const config = { path: "/api/generate" };
 
 const MAX_BODY_BYTES = 20 * 1024; // גוף הבקשה עד 20KB
-const TIMEOUT_MS = 50_000;        // פחות ממגבלת 60 השניות של Netlify
+// Netlify סוגר את החיבור אחרי 30 שניות (נמדד ב-16.12.2026, למרות שבתיעוד כתוב 60).
+// עוצרים קצת לפני, כדי שלדפדפן תגיע הודעת שגיאה ברורה
+const TIMEOUT_MS = 28_000;
 
 // בקשת הבדיקה של Milestone 1: קבועה בקוד, כדי שקריאה מבחוץ כמעט לא תעלה כסף
 const PING_PROMPT =
@@ -125,6 +127,13 @@ export default async function handler(req) {
       job = {
         prompt: buildPostPrompt(req), schema: buildPostSchema(req.targets), maxTokens: POST_MAX_TOKENS, mode: "post",
         finish: (result) => unifySharedEdits(result, req.targets),
+        // מודל איטי כותב את הפוסט בכמה קריאות מקבילות, ראו splitTargets
+        parts: model.split_post
+          ? splitTargets(req.targets).map(({ targets, shared }) => ({
+              prompt: buildPostPrompt({ ...req, targets, shared }), schema: buildPostSchema(targets),
+            }))
+          : null,
+        merge: (results) => fillSharedEdits(mergeParts(results), req.targets),
       };
     }
 
@@ -150,14 +159,13 @@ async function runModel(model, job) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const result = await provider.call({
-      apiModel: model.api_model,
-      apiKey,
-      prompt: job.prompt,
-      schema: job.schema,
-      maxTokens: job.maxTokens,
-      signal: controller.signal,
+    const ask = ({ prompt, schema }) => provider.call({
+      apiModel: model.api_model, apiKey, prompt, schema, maxTokens: job.maxTokens, signal: controller.signal,
     });
+    // בלי חלקים: קריאה אחת. עם חלקים: כולם במקביל, וכישלון של אחד מכשיל את כל הפוסט, כמו קודם
+    const result = job.parts
+      ? job.merge(await Promise.all(job.parts.map(ask)))
+      : await ask(job);
     // לא סומכים על הספק: בודקים שהתשובה תואמת לסכמה
     const valid = job.mode === "ping" ? matchesPing(result)
       : matchesSchema(result, job.schema) && (!job.check || job.check(result));
@@ -181,6 +189,7 @@ async function runModel(model, job) {
     return fail(502, "ai_error", "משהו השתבש בפנייה למודל. נסי שוב.");
   } finally {
     clearTimeout(timer);
+    controller.abort(); // אם חלק אחד נכשל, לא ממשיכים לשלם על האחרים
   }
 }
 
